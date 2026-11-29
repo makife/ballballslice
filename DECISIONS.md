@@ -76,3 +76,15 @@ Bu dosya, prompt'ta "mantıklı varsayımlar yap ve DECISIONS.md'ye yaz" denen k
   ödül/denge ayarı ilgili milestone'larda (M5/M6/M7) gelecek.
 - **Fizik ayarları (bounciness, hız çarpanları) ilk tahmin; gerçek playtest geri bildirimiyle ince ayar
   yapılacak.**
+- **Playtest geri bildirimi sonrası (ilk oynanış denemesi):** Toplar çok hızlıydı, birbirine çarpıyordu ve
+  her sekişte rastgele yükseklik kazanıp/kaybediyordu. Çözüm:
+  - Toplar artık ayrı bir fizik katmanında (`Physics.IgnoreLayerCollision`) — birbirleriyle hiç çarpışmıyor,
+    sadece yer/duvarlarla.
+  - Sekme artık Unity'nin `PhysicsMaterial.bounciness` değerine değil, `BallTarget.OnCollisionEnter`'daki
+    deterministik hız-aynalama koduna dayanıyor: çarpma yüzeyinin normaline göre ilgili eksendeki hız tam
+    korunarak aynalanıyor. Bu sayede her top, enerjisi hiç değişmeden fırlatıldığı yüksekliğe/hıza her
+    sekişte geri dönüyor — rastgelelik yok, PhysicsMaterial sadece çift sekme yapmasın diye bounciness=0.
+  - Zıplama yüksekliği artık `v0 = sqrt(2 * g * height)` formülüyle doğrudan isteneni veriyor
+    (`bounceHeightMin/Max`), genel hız çarpanı ciddi şekilde düşürüldü (`horizontalSpeedMin/Max`,
+    `speedPerLevel/speedLevelCap`), §4'teki genel "speed" bloğu bloklar/yılan için ayrı tutuldu.
+  - Karakter takip hassasiyeti (`followSharpness`) 12 → 25'e çıkarıldı, daha anlık tepki için.

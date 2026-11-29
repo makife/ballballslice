@@ -21,6 +21,12 @@ namespace BallBallSlice.Data
         public int maxSplitGenerations = 3;
         public int minHpToSplit = 3;
         public float splitHpFraction = 0.5f;
+        public float horizontalSpeedMin = 1.2f;
+        public float horizontalSpeedMax = 2.0f;
+        public float bounceHeightMin = 1.5f;
+        public float bounceHeightMax = 3.0f;
+        public float speedPerLevel = 0.015f;
+        public float speedLevelCap = 1.6f;
     }
 
     [Serializable]

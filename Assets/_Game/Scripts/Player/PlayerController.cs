@@ -5,7 +5,7 @@ namespace BallBallSlice.Player
     [DisallowMultipleComponent]
     public class PlayerController : MonoBehaviour
     {
-        [SerializeField] private float followSharpness = 12f;
+        [SerializeField] private float followSharpness = 25f;
         [SerializeField] private float halfRangeX = 3.2f;
 
         private Camera _camera;

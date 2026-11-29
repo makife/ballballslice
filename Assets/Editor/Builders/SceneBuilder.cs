@@ -71,21 +71,24 @@ namespace BallBallSlice.Editor.Builders
             return material;
         }
 
-        private static PhysicsMaterial CreateBouncyPhysicsMaterial()
+        // Sekme BallTarget.OnCollisionEnter'da scriptle (hiz aynalama) yapiliyor; bu materyal
+        // Unity'nin kendi fizik motorunun ustune ekstra/cakisan bir sekme eklememesi icin
+        // bounciness=0 tutuluyor, surtunme de yatay hizi yavaslatmasin diye dusuk.
+        private static PhysicsMaterial CreatePlayPhysicsMaterial()
         {
-            const string path = PrefabsFolder + "/Phys_Bouncy.physicMaterial";
+            const string path = PrefabsFolder + "/Phys_Play.physicMaterial";
 
             var mat = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(path);
             if (mat == null)
             {
-                mat = new PhysicsMaterial("BouncyBall");
+                mat = new PhysicsMaterial("PlayPhysics");
                 AssetDatabase.CreateAsset(mat, path);
             }
 
-            mat.bounciness = 0.85f;
-            mat.dynamicFriction = 0.1f;
-            mat.staticFriction = 0.1f;
-            mat.bounceCombine = PhysicsMaterialCombine.Maximum;
+            mat.bounciness = 0f;
+            mat.dynamicFriction = 0.05f;
+            mat.staticFriction = 0.05f;
+            mat.bounceCombine = PhysicsMaterialCombine.Minimum;
             mat.frictionCombine = PhysicsMaterialCombine.Minimum;
             EditorUtility.SetDirty(mat);
             return mat;
@@ -150,7 +153,7 @@ namespace BallBallSlice.Editor.Builders
             root.GetComponent<Renderer>().sharedMaterial = CreateColorMaterial("Mat_Ball", new Color(0.9f, 0.3f, 0.3f));
 
             var collider = root.GetComponent<SphereCollider>();
-            collider.sharedMaterial = CreateBouncyPhysicsMaterial();
+            collider.sharedMaterial = CreatePlayPhysicsMaterial();
 
             var rb = root.AddComponent<Rigidbody>();
             rb.mass = 1f;
@@ -198,17 +201,17 @@ namespace BallBallSlice.Editor.Builders
             light.intensity = 1.1f;
             lightGo.transform.rotation = Quaternion.Euler(55f, -30f, 0f);
 
-            var bouncyMaterial = CreateBouncyPhysicsMaterial();
+            var playMaterial = CreatePlayPhysicsMaterial();
 
             var groundGo = GameObject.CreatePrimitive(PrimitiveType.Plane);
             groundGo.name = "Ground";
             groundGo.transform.position = new Vector3(0f, -1f, 2f);
             groundGo.transform.localScale = new Vector3(0.8f, 1f, 1.6f);
             groundGo.GetComponent<Renderer>().sharedMaterial = CreateColorMaterial("Mat_Ground", new Color(0.3f, 0.75f, 0.35f));
-            groundGo.GetComponent<MeshCollider>().sharedMaterial = bouncyMaterial;
+            groundGo.GetComponent<MeshCollider>().sharedMaterial = playMaterial;
 
-            CreateWall("WallLeft", new Vector3(-(HalfRangeX + 0.4f), 3f, 2f), bouncyMaterial);
-            CreateWall("WallRight", new Vector3(HalfRangeX + 0.4f, 3f, 2f), bouncyMaterial);
+            CreateWall("WallLeft", new Vector3(-(HalfRangeX + 0.4f), 3f, 2f), playMaterial);
+            CreateWall("WallRight", new Vector3(HalfRangeX + 0.4f, 3f, 2f), playMaterial);
 
             if (playerPrefab != null)
             {

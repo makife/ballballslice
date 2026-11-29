@@ -10,6 +10,11 @@ namespace BallBallSlice.Modes.BouncingBalls
         // LevelManager seviyenin bitip bitmedigini bu sayaci izleyerek anliyor.
         public static int ActiveCount;
 
+        // Toplar birbirine fiziksel carpmasin diye ayri bir katmanda tutuluyor
+        // (Physics.IgnoreLayerCollision ile sadece bu katmanin kendisiyle carpismasi kapatiliyor;
+        // yer/duvarlarla (Default katman) carpisma etkilenmiyor).
+        private const int BallLayer = 8;
+
         [SerializeField] private float baseVisualScale = 1f;
         [SerializeField] private float referenceHp = 60f;
 
@@ -22,6 +27,9 @@ namespace BallBallSlice.Modes.BouncingBalls
 
         private void Awake()
         {
+            gameObject.layer = BallLayer;
+            Physics.IgnoreLayerCollision(BallLayer, BallLayer, true);
+
             _rigidbody = GetComponent<Rigidbody>();
             _rigidbody.useGravity = true;
             _rigidbody.constraints = RigidbodyConstraints.FreezePositionZ | RigidbodyConstraints.FreezeRotation;
@@ -58,6 +66,26 @@ namespace BallBallSlice.Modes.BouncingBalls
 
         public void LaunchVelocity(Vector3 velocity)
         {
+            _rigidbody.linearVelocity = velocity;
+        }
+
+        private void OnCollisionEnter(Collision collision)
+        {
+            // Carpma yuzeyinin normaline gore ilgili eksendeki hizi aynalayarak enerjiyi tam koruyoruz:
+            // boylece top her sekiste tam olarak hangi yukseklikten dusmusse o yukseklige geri zipliyor
+            // ve yatay hizi hic yavaslamadan/hizlanmadan duvardan duvara sabit kaliyor.
+            var normal = collision.GetContact(0).normal;
+            var velocity = _rigidbody.linearVelocity;
+
+            if (Mathf.Abs(normal.y) >= Mathf.Abs(normal.x))
+            {
+                velocity.y = Mathf.Abs(velocity.y) * Mathf.Sign(normal.y == 0f ? 1f : normal.y);
+            }
+            else
+            {
+                velocity.x = Mathf.Abs(velocity.x) * Mathf.Sign(normal.x);
+            }
+
             _rigidbody.linearVelocity = velocity;
         }
 
