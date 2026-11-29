@@ -124,8 +124,10 @@ namespace BallBallSlice.Modes.BouncingBalls
         {
             var config = BalanceConfig.Data.bouncingBalls;
             var childHp = BallSplitMath.ComputeChildHp(_startHp, config.splitHpFraction);
+            var maxGenerations = BallSplitMath.MaxGenerationsForStartHp(
+                _startHp, config.smallBallHpThreshold, config.maxSplitGenerationsSmall, config.maxSplitGenerationsLarge);
 
-            if (_childPrefab != null && BallSplitMath.ShouldSplit(_generation, config.maxSplitGenerations, childHp, config.minHpToSplit))
+            if (_childPrefab != null && BallSplitMath.ShouldSplit(_generation, maxGenerations, childHp, config.minHpToSplit))
             {
                 SpawnChild(childHp, -1f);
                 SpawnChild(childHp, 1f);

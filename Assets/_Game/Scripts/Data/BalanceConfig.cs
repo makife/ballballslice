@@ -18,7 +18,9 @@ namespace BallBallSlice.Data
         public float countBase = 2f;
         public float countPerLevel = 0.25f;
         public int countMax = 7;
-        public int maxSplitGenerations = 3;
+        public int smallBallHpThreshold = 64;
+        public int maxSplitGenerationsSmall = 3;
+        public int maxSplitGenerationsLarge = 4;
         public int minHpToSplit = 3;
         public float splitHpFraction = 0.5f;
         public float horizontalSpeedMin = 1.2f;

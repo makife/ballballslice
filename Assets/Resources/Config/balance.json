@@ -1,11 +1,13 @@
 {
-  "version": 5,
+  "version": 6,
   "totalHp": { "base": 60, "exponent": 1.45, "bossMultiplier": 3.0, "miniBossMultiplier": 1.8 },
   "bouncingBalls": {
     "countBase": 2,
     "countPerLevel": 0.25,
     "countMax": 7,
-    "maxSplitGenerations": 6,
+    "smallBallHpThreshold": 64,
+    "maxSplitGenerationsSmall": 3,
+    "maxSplitGenerationsLarge": 4,
     "minHpToSplit": 8,
     "splitHpFraction": 0.5,
     "horizontalSpeedMin": 1.2,
@@ -45,7 +47,7 @@
     "startingLives": 1,
     "invincibilityDuration": 1.0,
     "bulletDamage": 1,
-    "fireRate": 10.0,
+    "fireRate": 20.0,
     "bulletSpeed": 14.0
   }
 }

@@ -14,5 +14,14 @@ namespace BallBallSlice.Modes.BouncingBalls
         {
             return generation < maxGenerations && childHp >= minHpToSplit;
         }
+
+        // Kucuk sayilar (startHp < smallThreshold) en fazla "maxGenerationsSmall" kere bolunebilir,
+        // buyuk sayilar en fazla "maxGenerationsLarge" kere (oynanis geri bildirimi: PROMPT serbest
+        // birakmisti, kullanici buyuklugun belirlemesini istedi). minHpToSplit esigi, bu tavanin
+        // altinda kalanlarin da rastgele daha az bolunup kaybolmasini (dogal varyasyon) sagliyor.
+        public static int MaxGenerationsForStartHp(int startHp, int smallThreshold, int maxGenerationsSmall, int maxGenerationsLarge)
+        {
+            return startHp < smallThreshold ? maxGenerationsSmall : maxGenerationsLarge;
+        }
     }
 }

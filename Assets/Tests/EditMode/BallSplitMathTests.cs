@@ -36,5 +36,21 @@ namespace BallBallSlice.Tests.EditMode
 
             Assert.IsTrue(result);
         }
+
+        [Test]
+        public void MaxGenerationsForStartHp_UsesSmallCapBelowThreshold()
+        {
+            var max = BallSplitMath.MaxGenerationsForStartHp(startHp: 50, smallThreshold: 64, maxGenerationsSmall: 3, maxGenerationsLarge: 4);
+
+            Assert.AreEqual(3, max);
+        }
+
+        [Test]
+        public void MaxGenerationsForStartHp_UsesLargeCapAtOrAboveThreshold()
+        {
+            var max = BallSplitMath.MaxGenerationsForStartHp(startHp: 64, smallThreshold: 64, maxGenerationsSmall: 3, maxGenerationsLarge: 4);
+
+            Assert.AreEqual(4, max);
+        }
     }
 }

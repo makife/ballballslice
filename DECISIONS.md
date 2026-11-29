@@ -151,3 +151,11 @@ Bu dosya, prompt'ta "mantıklı varsayımlar yap ve DECISIONS.md'ye yaz" denen k
   bonus coin veriliyor (`boss.coinRewardFull`/`coinRewardMini`, balance.json'dan).
 - **Minyon toplar bölünmüyor** (`BallTarget.Initialize` ile `childPrefab=null` geçiliyor) — kaos
   yaratmasın diye kasıtlı, gerçek "zıplayan toplar" modundaki toplarla karıştırılmamalı.
+- **Bölünme sınırı tekrar ayarlandı (2. playtest turu):** Kullanıcı "boss'a ulaşmak imkansız, mermiler
+  daha hızlı atmalı, sayılar daha hızlı düşmeli" dedi ve bölünme sayısının topun büyüklüğüne göre açıkça
+  kademeli olmasını istedi (64 altı en fazla 3, üstü en fazla 4 — `minHpToSplit` eşiği zaten "bazıları
+  daha az bölünüp kaybolabilir" varyasyonunu sağlıyor). Tek global `maxSplitGenerations` yerine
+  `smallBallHpThreshold`/`maxSplitGenerationsSmall`/`maxSplitGenerationsLarge` eklendi
+  (`BallSplitMath.MaxGenerationsForStartHp`, topun KENDİ `_startHp`'sine göre hesaplanıyor — ebeveyninin
+  değil). Ayrıca `fireRate` 10'dan 20/sn'ye çıkarıldı (hem "daha hızlı ateş" hem seviyelerin daha çabuk
+  bitip boss'a ulaşılabilmesi için); `bulletDamage` 1'de bırakıldı (rakam birer birer azalma hissi kalsın).
