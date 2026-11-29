@@ -1,3 +1,4 @@
+using BallBallSlice.Data;
 using UnityEngine;
 
 namespace BallBallSlice.Player
@@ -9,7 +10,16 @@ namespace BallBallSlice.Player
         [SerializeField] private float fireRate = 4f;
         [SerializeField] private float bulletSpeed = 14f;
 
+        private int _damage;
         private float _cooldown;
+
+        private void Awake()
+        {
+            var cfg = BalanceConfig.Data.player;
+            fireRate = cfg.fireRate;
+            bulletSpeed = cfg.bulletSpeed;
+            _damage = cfg.bulletDamage;
+        }
 
         private void Update()
         {
@@ -32,7 +42,7 @@ namespace BallBallSlice.Player
 
             var spawnPoint = firePoint != null ? firePoint.position : transform.position;
             var bullet = Instantiate(bulletPrefab, spawnPoint, Quaternion.identity);
-            bullet.Launch(Vector3.up * bulletSpeed);
+            bullet.Launch(Vector3.up * bulletSpeed, _damage);
         }
     }
 }

@@ -1,10 +1,13 @@
 using System.IO;
 using BallBallSlice.Core;
+using BallBallSlice.Modes.BouncingBalls;
 using BallBallSlice.Player;
 using BallBallSlice.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace BallBallSlice.Editor.Builders
@@ -16,6 +19,7 @@ namespace BallBallSlice.Editor.Builders
     {
         private const string ScenesFolder = "Assets/_Game/Scenes";
         private const string PrefabsFolder = "Assets/_Game/Art/Prefabs";
+        private const float HalfRangeX = 3.2f;
 
         private const string BootScenePath = ScenesFolder + "/Boot.unity";
         private const string MainMenuScenePath = ScenesFolder + "/MainMenu.unity";
@@ -29,10 +33,11 @@ namespace BallBallSlice.Editor.Builders
 
             var bulletPrefab = BuildBulletPrefab();
             var playerPrefab = BuildPlayerPrefab(bulletPrefab);
+            var ballPrefab = BuildBallPrefab();
 
             BuildBootScene();
             BuildMainMenuScene();
-            BuildGameScene(playerPrefab);
+            BuildGameScene(playerPrefab, ballPrefab);
 
             EditorBuildSettings.scenes = new[]
             {
@@ -66,6 +71,26 @@ namespace BallBallSlice.Editor.Builders
             return material;
         }
 
+        private static PhysicsMaterial CreateBouncyPhysicsMaterial()
+        {
+            const string path = PrefabsFolder + "/Phys_Bouncy.physicMaterial";
+
+            var mat = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(path);
+            if (mat == null)
+            {
+                mat = new PhysicsMaterial("BouncyBall");
+                AssetDatabase.CreateAsset(mat, path);
+            }
+
+            mat.bounciness = 0.85f;
+            mat.dynamicFriction = 0.1f;
+            mat.staticFriction = 0.1f;
+            mat.bounceCombine = PhysicsMaterialCombine.Maximum;
+            mat.frictionCombine = PhysicsMaterialCombine.Minimum;
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
         private static GameObject BuildBulletPrefab()
         {
             const string path = PrefabsFolder + "/Bullet.prefab";
@@ -91,10 +116,15 @@ namespace BallBallSlice.Editor.Builders
 
             var root = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             root.name = "Player";
+            root.tag = "Player";
             root.transform.localScale = new Vector3(0.8f, 1f, 0.8f);
             root.GetComponent<Renderer>().sharedMaterial = CreateColorMaterial("Mat_Player", new Color(0.2f, 0.7f, 1f));
 
+            var capsuleCollider = root.GetComponent<CapsuleCollider>();
+            capsuleCollider.isTrigger = true;
+
             root.AddComponent<PlayerController>();
+            root.AddComponent<PlayerHealth>();
 
             var firePoint = new GameObject("FirePoint").transform;
             firePoint.SetParent(root.transform);
@@ -105,6 +135,27 @@ namespace BallBallSlice.Editor.Builders
             so.FindProperty("bulletPrefab").objectReferenceValue = bulletPrefab.GetComponent<Bullet>();
             so.FindProperty("firePoint").objectReferenceValue = firePoint;
             so.ApplyModifiedPropertiesWithoutUndo();
+
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+            Object.DestroyImmediate(root);
+            return prefab;
+        }
+
+        private static GameObject BuildBallPrefab()
+        {
+            const string path = PrefabsFolder + "/BallTarget.prefab";
+
+            var root = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            root.name = "BallTarget";
+            root.GetComponent<Renderer>().sharedMaterial = CreateColorMaterial("Mat_Ball", new Color(0.9f, 0.3f, 0.3f));
+
+            var collider = root.GetComponent<SphereCollider>();
+            collider.sharedMaterial = CreateBouncyPhysicsMaterial();
+
+            var rb = root.AddComponent<Rigidbody>();
+            rb.mass = 1f;
+
+            root.AddComponent<BallTarget>();
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
             Object.DestroyImmediate(root);
@@ -133,7 +184,7 @@ namespace BallBallSlice.Editor.Builders
             EditorSceneManager.SaveScene(scene, MainMenuScenePath);
         }
 
-        private static void BuildGameScene(GameObject playerPrefab)
+        private static void BuildGameScene(GameObject playerPrefab, GameObject ballPrefab)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -147,11 +198,17 @@ namespace BallBallSlice.Editor.Builders
             light.intensity = 1.1f;
             lightGo.transform.rotation = Quaternion.Euler(55f, -30f, 0f);
 
+            var bouncyMaterial = CreateBouncyPhysicsMaterial();
+
             var groundGo = GameObject.CreatePrimitive(PrimitiveType.Plane);
             groundGo.name = "Ground";
             groundGo.transform.position = new Vector3(0f, -1f, 2f);
             groundGo.transform.localScale = new Vector3(0.8f, 1f, 1.6f);
             groundGo.GetComponent<Renderer>().sharedMaterial = CreateColorMaterial("Mat_Ground", new Color(0.3f, 0.75f, 0.35f));
+            groundGo.GetComponent<MeshCollider>().sharedMaterial = bouncyMaterial;
+
+            CreateWall("WallLeft", new Vector3(-(HalfRangeX + 0.4f), 3f, 2f), bouncyMaterial);
+            CreateWall("WallRight", new Vector3(HalfRangeX + 0.4f, 3f, 2f), bouncyMaterial);
 
             if (playerPrefab != null)
             {
@@ -159,7 +216,38 @@ namespace BallBallSlice.Editor.Builders
                 playerInstance.transform.position = new Vector3(0f, -0.5f, 0f);
             }
 
+            var spawnerGo = new GameObject("BouncingBallsSpawner");
+            var spawner = spawnerGo.AddComponent<BouncingBallsSpawner>();
+            var spawnerSo = new SerializedObject(spawner);
+            spawnerSo.FindProperty("ballPrefab").objectReferenceValue = ballPrefab != null ? ballPrefab.GetComponent<BallTarget>() : null;
+            spawnerSo.FindProperty("halfRangeX").floatValue = HalfRangeX;
+            spawnerSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var canvasGo = CreateHudCanvas(out var levelEndPanel);
+
+            var levelManagerGo = new GameObject("LevelManager");
+            var levelManager = levelManagerGo.AddComponent<LevelManager>();
+            var lmSo = new SerializedObject(levelManager);
+            lmSo.FindProperty("spawner").objectReferenceValue = spawner;
+            lmSo.FindProperty("levelEndPanel").objectReferenceValue = levelEndPanel;
+            lmSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var coinWalletGo = new GameObject("CoinWallet");
+            coinWalletGo.AddComponent<CoinWallet>();
+
+            var eventSystemGo = new GameObject("EventSystem");
+            eventSystemGo.AddComponent<EventSystem>();
+            eventSystemGo.AddComponent<StandaloneInputModule>();
+
             EditorSceneManager.SaveScene(scene, GameScenePath);
+        }
+
+        private static void CreateWall(string name, Vector3 position, PhysicsMaterial material)
+        {
+            var wallGo = new GameObject(name) { transform = { position = position } };
+            var collider = wallGo.AddComponent<BoxCollider>();
+            collider.size = new Vector3(0.5f, 10f, 6f);
+            collider.sharedMaterial = material;
         }
 
         private static GameObject CreateCamera(Color background)
@@ -172,6 +260,91 @@ namespace BallBallSlice.Editor.Builders
             cameraGo.transform.position = new Vector3(0f, 0f, -10f);
             cameraGo.AddComponent<AudioListener>();
             return cameraGo;
+        }
+
+        private static GameObject CreateHudCanvas(out LevelEndPanel levelEndPanel)
+        {
+            var canvasGo = new GameObject("HudCanvas");
+            var canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1080f, 2400f);
+            canvasGo.AddComponent<GraphicRaycaster>();
+
+            var levelText = CreateUiText(canvasGo.transform, "LevelText", new Vector2(0f, 1f), new Vector2(160f, -60f), 48, TextAnchor.UpperLeft);
+            var livesText = CreateUiText(canvasGo.transform, "LivesText", new Vector2(0f, 1f), new Vector2(160f, -140f), 40, TextAnchor.UpperLeft);
+            var coinsText = CreateUiText(canvasGo.transform, "CoinsText", new Vector2(1f, 1f), new Vector2(-160f, -60f), 40, TextAnchor.UpperRight);
+
+            var hud = canvasGo.AddComponent<HudController>();
+            var hudSo = new SerializedObject(hud);
+            hudSo.FindProperty("levelText").objectReferenceValue = levelText;
+            hudSo.FindProperty("livesText").objectReferenceValue = livesText;
+            hudSo.FindProperty("coinsText").objectReferenceValue = coinsText;
+            hudSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var panelGo = new GameObject("LevelEndPanel");
+            panelGo.transform.SetParent(canvasGo.transform, false);
+            var panelRect = panelGo.AddComponent<RectTransform>();
+            panelRect.anchorMin = Vector2.zero;
+            panelRect.anchorMax = Vector2.one;
+            panelRect.offsetMin = Vector2.zero;
+            panelRect.offsetMax = Vector2.zero;
+            var panelImage = panelGo.AddComponent<Image>();
+            panelImage.color = new Color(0f, 0f, 0f, 0.75f);
+
+            var titleText = CreateUiText(panelGo.transform, "TitleText", new Vector2(0.5f, 0.6f), Vector2.zero, 64, TextAnchor.MiddleCenter);
+            var endCoinsText = CreateUiText(panelGo.transform, "CoinsText", new Vector2(0.5f, 0.5f), Vector2.zero, 40, TextAnchor.MiddleCenter);
+
+            var buttonGo = new GameObject("ActionButton");
+            buttonGo.transform.SetParent(panelGo.transform, false);
+            var buttonRect = buttonGo.AddComponent<RectTransform>();
+            buttonRect.anchorMin = new Vector2(0.5f, 0.4f);
+            buttonRect.anchorMax = new Vector2(0.5f, 0.4f);
+            buttonRect.sizeDelta = new Vector2(320f, 110f);
+            var buttonImage = buttonGo.AddComponent<Image>();
+            buttonImage.color = new Color(0.2f, 0.75f, 0.35f);
+            var button = buttonGo.AddComponent<Button>();
+
+            var buttonText = CreateUiText(buttonGo.transform, "Text", Vector2.zero, Vector2.zero, 36, TextAnchor.MiddleCenter);
+            var buttonTextRect = buttonText.GetComponent<RectTransform>();
+            buttonTextRect.anchorMin = Vector2.zero;
+            buttonTextRect.anchorMax = Vector2.one;
+            buttonTextRect.offsetMin = Vector2.zero;
+            buttonTextRect.offsetMax = Vector2.zero;
+            buttonText.text = "Devam";
+
+            panelGo.SetActive(false);
+
+            levelEndPanel = canvasGo.AddComponent<LevelEndPanel>();
+            var lepSo = new SerializedObject(levelEndPanel);
+            lepSo.FindProperty("root").objectReferenceValue = panelGo;
+            lepSo.FindProperty("titleText").objectReferenceValue = titleText;
+            lepSo.FindProperty("coinsText").objectReferenceValue = endCoinsText;
+            lepSo.FindProperty("actionButton").objectReferenceValue = button;
+            lepSo.FindProperty("actionButtonText").objectReferenceValue = buttonText;
+            lepSo.ApplyModifiedPropertiesWithoutUndo();
+
+            return canvasGo;
+        }
+
+        private static Text CreateUiText(Transform parent, string name, Vector2 anchor, Vector2 anchoredPosition, int fontSize, TextAnchor alignment)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var rect = go.AddComponent<RectTransform>();
+            rect.anchorMin = anchor;
+            rect.anchorMax = anchor;
+            rect.anchoredPosition = anchoredPosition;
+            rect.sizeDelta = new Vector2(600f, 90f);
+
+            var text = go.AddComponent<Text>();
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.fontSize = fontSize;
+            text.alignment = alignment;
+            text.color = Color.white;
+            text.text = name;
+            return text;
         }
 
         private static void EnsureFolder(string path)

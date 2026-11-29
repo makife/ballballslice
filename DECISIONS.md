@@ -43,6 +43,7 @@ Bu dosya, prompt'ta "mantıklı varsayımlar yap ve DECISIONS.md'ye yaz" denen k
   "Cannot read properties of undefined (reading 'match')" ile çöktürüyor (düzeltme: 6000.0.42f1).
   `dataCaching` sadece Unity'nin kendi IndexedDB cache katmanı; kapatmak oyunun çalışmasını etkilemiyor,
   sadece tekrar ziyaretlerde biraz daha az agresif cache'leniyor.
+
 - **GitHub Pages dağıtımı** resmi `actions/upload-pages-artifact` + `actions/deploy-pages` akışıyla
   kuruldu. Repo ayarlarında Pages kaynağının "GitHub Actions" olması gerekiyor (bkz. kullanıcıya iletilen adımlar).
 - **Backend barındırma (Cloudflare Workers vs. Vercel Functions):** M6'da karara bağlanacak, henüz seçilmedi.
@@ -57,3 +58,21 @@ Bu dosya, prompt'ta "mantıklı varsayımlar yap ve DECISIONS.md'ye yaz" denen k
   `Assets/Tests/PlayMode` olarak taşındı; bundan sonraki tüm testler buraya eklenmeli.
 - **Git LFS:** `.gitattributes` ileride gelecek binary asset türleri (png/fbx/glb/wav/...) için LFS
   filtrelerini şimdiden tanımlıyor. M1'de LFS'ye giren bir dosya yok.
+
+## M2 — Zıplayan Toplar modu
+
+- **HP etiketleri `TextMesh` (legacy 3D text) ile, HUD/level-end ekranları `UnityEngine.UI.Text` ile.**
+  TextMeshPro'ya geçmedim çünkü "TMP Essential Resources" içe aktarımı normalde Editor'de tıklanan bir
+  menü eylemi; bunu -batchmode'da güvenilir şekilde kod yoluyla yapmanın net bir public API'si yok.
+  `Text` ve `TextMesh` Unity'nin yerleşik "LegacyRuntime.ttf" fontunu kullanıyor, içe aktarma gerektirmiyor.
+  TextMeshPro'ya geçiş, UITheme ile birlikte M5/M6 UI fazında ele alınacak.
+- **Top-oyuncu ve top-top çarpışmaları gerçek fizik (Rigidbody + bouncy PhysicsMaterial), mermi-top
+  çarpışması trigger.** Oyuncunun collider'ı da trigger (fiziksel itme yok, sadece hasar/can kaybı).
+- **Coin saklama:** `CoinWallet` şu an basit `PlayerPrefs` int'i. Sürüm numaralı JSON save/migration
+  sistemi M6'da gelecek; o zaman bu veri oraya taşınacak.
+- **Mod rotasyonu henüz yok:** M2 kapsamında her seviye sadece Zıplayan Toplar modu. §4'teki mod
+  rotasyonu kuralı M3'te Bloklar ve Yılan modları eklenince bir rotasyon sistemiyle uygulanacak.
+- **Ekonomi basitleştirildi:** Her yok edilen top (kademesi fark etmeden) 1 coin veriyor. Daha ayrıntılı
+  ödül/denge ayarı ilgili milestone'larda (M5/M6/M7) gelecek.
+- **Fizik ayarları (bounciness, hız çarpanları) ilk tahmin; gerçek playtest geri bildirimiyle ince ayar
+  yapılacak.**

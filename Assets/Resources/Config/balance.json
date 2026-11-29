@@ -1,4 +1,20 @@
 {
-  "version": 1,
-  "note": "M2'de doldurulacak: totalHpFormula, targetCounts, speedCurves, modWeights, upgradeCost (bkz. PROMPT §4)."
+  "version": 2,
+  "totalHp": { "base": 60, "exponent": 1.45, "bossMultiplier": 3.0, "miniBossMultiplier": 1.8 },
+  "bouncingBalls": {
+    "countBase": 2,
+    "countPerLevel": 0.25,
+    "countMax": 7,
+    "maxSplitGenerations": 3,
+    "minHpToSplit": 3,
+    "splitHpFraction": 0.5
+  },
+  "speed": { "base": 3.5, "perLevel": 0.02, "max": 2.5 },
+  "player": {
+    "startingLives": 1,
+    "invincibilityDuration": 1.0,
+    "bulletDamage": 8,
+    "fireRate": 4.0,
+    "bulletSpeed": 14.0
+  }
 }
