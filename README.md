@@ -14,8 +14,8 @@ Dikey mobil arcade shooter. Unity 6 LTS + URP + C#, tamamen kod/editor-script il
 
 - `.github/workflows/ci.yml`: EditMode+PlayMode testleri, WebGL build, Pages deploy.
 - `.github/workflows/release-android.yml`: tag'lerde Android AAB build + GitHub Release.
-- `.github/workflows/request-activation-file.yml`: Unity Personal lisans aktivasyon dosyasını
-  (manuel olarak çalıştırılır) üretir — bkz. kurulum adımları.
+- Unity Personal lisansı: `UNITY_EMAIL` + `UNITY_PASSWORD` secret'larıyla CI içinde otomatik
+  online aktive edilir (Unity artık offline `.ulf` aktivasyonunu desteklemiyor). Bkz. DECISIONS.md.
 
 ## Klasör yapısı
 

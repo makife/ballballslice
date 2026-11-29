@@ -27,5 +27,10 @@ Bu dosya, prompt'ta "mantıklı varsayımlar yap ve DECISIONS.md'ye yaz" denen k
 - **GitHub Pages dağıtımı** resmi `actions/upload-pages-artifact` + `actions/deploy-pages` akışıyla
   kuruldu. Repo ayarlarında Pages kaynağının "GitHub Actions" olması gerekiyor (bkz. kullanıcıya iletilen adımlar).
 - **Backend barındırma (Cloudflare Workers vs. Vercel Functions):** M6'da karara bağlanacak, henüz seçilmedi.
+- **Unity lisans aktivasyonu:** `game-ci/unity-request-activation-file` action'ı kaldırıldı — Unity, Personal
+  lisanslar için offline `.alf`/`.ulf` aktivasyonunu artık desteklemiyor (bu akış Enterprise/Industry'ye
+  indirgendi). Bunun yerine CI, sadece `UNITY_EMAIL` + `UNITY_PASSWORD` secret'larıyla her çalışmada
+  Unity'nin sunucusuna karşı **online** aktivasyon yapıyor; `.ulf` dosyasına hiç gerek yok. Unity hesabında
+  2FA açıksa bu otomatik giriş başarısız olur — gerekirse 2FA'sız ayrı bir Unity hesabı kullanılmalı.
 - **Git LFS:** `.gitattributes` ileride gelecek binary asset türleri (png/fbx/glb/wav/...) için LFS
   filtrelerini şimdiden tanımlıyor. M1'de LFS'ye giren bir dosya yok.

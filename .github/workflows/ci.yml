@@ -7,7 +7,8 @@ on:
     branches: [main]
 
 env:
-  UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+  # Personal (ücretsiz) lisans: Unity artık offline .ulf aktivasyonunu desteklemiyor,
+  # bu yüzden sadece e-posta + şifre ile CI içinde online aktivasyon yapılıyor.
   UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
   UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
 
