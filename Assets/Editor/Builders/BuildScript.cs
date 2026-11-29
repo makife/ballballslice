@@ -22,6 +22,14 @@ namespace BallBallSlice.Editor.Builders
             SceneBuilder.BuildAllScenes();
 
             var target = EditorUserBuildSettings.activeBuildTarget;
+            if (target == BuildTarget.WebGL)
+            {
+                // GitHub Pages statik barindirma oldugu icin "Content-Encoding: gzip" header'ini
+                // gonderemiyor; decompressionFallback acilinca tarayici sikistirmayi kendi JS'iyle
+                // aciyor, sunucu ayarina gerek kalmiyor.
+                PlayerSettings.WebGL.decompressionFallback = true;
+            }
+
             var options = new BuildPlayerOptions
             {
                 scenes = GetScenePaths(),

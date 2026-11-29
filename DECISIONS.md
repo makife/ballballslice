@@ -35,6 +35,9 @@ Bu dosya, prompt'ta "mantıklı varsayımlar yap ve DECISIONS.md'ye yaz" denen k
   ama game-ci CLI'ın `validateBuild` adımı Unity'nin sonucuna değil, kendi varsayılan BuildScript'inin
   log'a yazdığı özel satırları (`Build succeeded!`, `Errors:`, `Size:` vb.) arıyor. Özel `buildMethod`
   kullanan her proje bunları kendi yazdırmak zorunda — bkz. game-ci/documentation/example/BuildScript.cs.
+- **WebGL `decompressionFallback` açıldı.** GitHub Pages statik barındırma olduğu için `.gz` dosyalarını
+  `Content-Encoding: gzip` header'ı olmadan servis ediyor, tarayıcı bunu açamayıp hata veriyordu. Bu ayar
+  tarayıcıya gömülü bir JS ile sıkıştırmayı kendi açtırıyor; sunucu tarafında bir şey gerekmiyor.
 - **GitHub Pages dağıtımı** resmi `actions/upload-pages-artifact` + `actions/deploy-pages` akışıyla
   kuruldu. Repo ayarlarında Pages kaynağının "GitHub Actions" olması gerekiyor (bkz. kullanıcıya iletilen adımlar).
 - **Backend barındırma (Cloudflare Workers vs. Vercel Functions):** M6'da karara bağlanacak, henüz seçilmedi.
