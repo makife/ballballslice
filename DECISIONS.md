@@ -32,5 +32,9 @@ Bu dosya, prompt'ta "mantıklı varsayımlar yap ve DECISIONS.md'ye yaz" denen k
   indirgendi). Bunun yerine CI, sadece `UNITY_EMAIL` + `UNITY_PASSWORD` secret'larıyla her çalışmada
   Unity'nin sunucusuna karşı **online** aktivasyon yapıyor; `.ulf` dosyasına hiç gerek yok. Unity hesabında
   2FA açıksa bu otomatik giriş başarısız olur — gerekirse 2FA'sız ayrı bir Unity hesabı kullanılmalı.
+- **Test klasörü konumu:** Prompt §8'de `Tests/{EditMode,PlayMode}` repo kökünde gösterilmişti, ama Unity
+  sadece `Assets/` (ve paketler) içindeki dosyaları import eder — kökteki `Tests/` klasörü Editor'e tamamen
+  görünmezdi (CI'da "0 tests" olarak sessizce geçti, hata vermedi). Bu yüzden `Assets/Tests/EditMode` ve
+  `Assets/Tests/PlayMode` olarak taşındı; bundan sonraki tüm testler buraya eklenmeli.
 - **Git LFS:** `.gitattributes` ileride gelecek binary asset türleri (png/fbx/glb/wav/...) için LFS
   filtrelerini şimdiden tanımlıyor. M1'de LFS'ye giren bir dosya yok.

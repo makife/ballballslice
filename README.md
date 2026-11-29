@@ -23,5 +23,5 @@ Dikey mobil arcade shooter. Unity 6 LTS + URP + C#, tamamen kod/editor-script il
 Assets/_Game/Scripts/{Core,Gameplay,Modes,Bosses,Player,Equipment,Meta,UI,Services,Data}
 Assets/_Game/Art, Assets/_Game/Audio, Assets/_Game/Rendering (URP, koddan üretilir)
 Assets/Editor/Builders   (SceneBuilder, BuildScript, ProjectSetup)
-Tests/{EditMode,PlayMode}
+Assets/Tests/{EditMode,PlayMode}
 ```
