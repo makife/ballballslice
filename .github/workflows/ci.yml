@@ -70,6 +70,7 @@ jobs:
           targetPlatform: WebGL
           buildMethod: BallBallSlice.Editor.Builders.BuildScript.Build
           cliVersion: v0.1.72
+          buildsPath: Builds
 
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -34,6 +34,7 @@ jobs:
           androidAppBundle: true
           buildMethod: BallBallSlice.Editor.Builders.BuildScript.Build
           cliVersion: v0.1.72
+          buildsPath: Builds
 
       - uses: softprops/action-gh-release@v2
         with:

@@ -26,6 +26,10 @@ Bu dosya, prompt'ta "mantıklı varsayımlar yap ve DECISIONS.md'ye yaz" denen k
   desteklemiyor ("Missing Unity License File and no Serial was found") — bu yüzden builder adımları
   `@v6` + `cliVersion: v0.1.72` ile pin'lendi (bu kombinasyon email+password'ü kabul ediyor).
   `UNITY_LICENSE` env'i kasıtlı olarak set edilmiyor (stale .ulf path sorunu yaratabiliyor).
+- **`buildsPath: Builds` girdisi eklendi.** Unity'nin kendisi build'i başarıyla tamamlıyordu
+  ("Build Finished, Result: Success") ama game-ci CLI'ın kendi doğrulama adımı çıktıyı varsayılan
+  `build/` klasöründe arıyordu; `BuildScript.cs` ise `Builds/` (büyük B) klasörüne yazıyor. Bu girdi
+  ikisini eşitliyor.
 - **GitHub Pages dağıtımı** resmi `actions/upload-pages-artifact` + `actions/deploy-pages` akışıyla
   kuruldu. Repo ayarlarında Pages kaynağının "GitHub Actions" olması gerekiyor (bkz. kullanıcıya iletilen adımlar).
 - **Backend barındırma (Cloudflare Workers vs. Vercel Functions):** M6'da karara bağlanacak, henüz seçilmedi.
