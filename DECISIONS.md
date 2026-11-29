@@ -38,6 +38,11 @@ Bu dosya, prompt'ta "mantıklı varsayımlar yap ve DECISIONS.md'ye yaz" denen k
 - **WebGL `decompressionFallback` açıldı.** GitHub Pages statik barındırma olduğu için `.gz` dosyalarını
   `Content-Encoding: gzip` header'ı olmadan servis ediyor, tarayıcı bunu açamayıp hata veriyordu. Bu ayar
   tarayıcıya gömülü bir JS ile sıkıştırmayı kendi açtırıyor; sunucu tarafında bir şey gerekmiyor.
+- **WebGL `dataCaching` kapatıldı.** Unity 6000.0.35f1–41f1 arasında (bizim sürüm: 6000.0.36f1) `dataCaching`
+  + `decompressionFallback` birlikte açıkken bilinen bir Unity hatası `loader.js`'i
+  "Cannot read properties of undefined (reading 'match')" ile çöktürüyor (düzeltme: 6000.0.42f1).
+  `dataCaching` sadece Unity'nin kendi IndexedDB cache katmanı; kapatmak oyunun çalışmasını etkilemiyor,
+  sadece tekrar ziyaretlerde biraz daha az agresif cache'leniyor.
 - **GitHub Pages dağıtımı** resmi `actions/upload-pages-artifact` + `actions/deploy-pages` akışıyla
   kuruldu. Repo ayarlarında Pages kaynağının "GitHub Actions" olması gerekiyor (bkz. kullanıcıya iletilen adımlar).
 - **Backend barındırma (Cloudflare Workers vs. Vercel Functions):** M6'da karara bağlanacak, henüz seçilmedi.

@@ -28,6 +28,12 @@ namespace BallBallSlice.Editor.Builders
                 // gonderemiyor; decompressionFallback acilinca tarayici sikistirmayi kendi JS'iyle
                 // aciyor, sunucu ayarina gerek kalmiyor.
                 PlayerSettings.WebGL.decompressionFallback = true;
+                // Unity 6000.0.35f1-41f1 arasinda dataCaching + decompressionFallback birlikte
+                // acikken loader.js'in cacheControl fonksiyonu "Cannot read properties of
+                // undefined (reading 'match')" ile cakiliyor (duzeltme: 6000.0.42f1). dataCaching
+                // sadece tarayicinin kendi IndexedDB cache'ini kapatiyor, yukleme calismasi icin
+                // gerekli degil.
+                PlayerSettings.WebGL.dataCaching = false;
             }
 
             var options = new BuildPlayerOptions
