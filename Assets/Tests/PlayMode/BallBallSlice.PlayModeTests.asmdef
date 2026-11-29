@@ -2,7 +2,8 @@
     "name": "BallBallSlice.PlayModeTests",
     "rootNamespace": "BallBallSlice.Tests.PlayMode",
     "references": [
-        "BallBallSlice.Game"
+        "BallBallSlice.Game",
+        "UnityEngine.TestRunner"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

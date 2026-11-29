@@ -3,7 +3,9 @@
     "rootNamespace": "BallBallSlice.Tests.EditMode",
     "references": [
         "BallBallSlice.Game",
-        "BallBallSlice.Editor"
+        "BallBallSlice.Editor",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
     ],
     "includePlatforms": [
         "Editor"
