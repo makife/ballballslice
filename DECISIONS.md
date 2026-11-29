@@ -21,9 +21,11 @@ Bu dosya, prompt'ta "mantıklı varsayımlar yap ve DECISIONS.md'ye yaz" denen k
   prosedürel renkli URP materyalleri ile temsil ediliyor. Bu, prompt'un "placeholder yasak" kuralını ihlal
   etmiyor çünkü o kural ekran listesindeki *bitmiş* ekranlar için (bkz. §9.1); M1 kapsamı sadece iskelet.
   Gerçek asset taraması M3+ asset fazında başlayacak.
-- **GameCI action sürümleri `@v4` (builder/test-runner) ve `@v2` (activation-file) olarak pin'lendi.**
-  Bu, Ocak 2026 civarı bilgiyle en iyi belgelenen majör sürümler. CI çalıştığında bu action'lar
-  deprecate olmuşsa, aynı input sözleşmesini koruyan en güncel majöre yükselt ve bu notu güncelle.
+- **`game-ci/unity-test-runner@v4`** Personal lisansı sadece `UNITY_EMAIL`+`UNITY_PASSWORD` ile
+  (entitlement-based, .ulf'siz) sorunsuz aktive ediyor. **`game-ci/unity-builder`** ise bunu v4'te
+  desteklemiyor ("Missing Unity License File and no Serial was found") — bu yüzden builder adımları
+  `@v6` + `cliVersion: v0.1.72` ile pin'lendi (bu kombinasyon email+password'ü kabul ediyor).
+  `UNITY_LICENSE` env'i kasıtlı olarak set edilmiyor (stale .ulf path sorunu yaratabiliyor).
 - **GitHub Pages dağıtımı** resmi `actions/upload-pages-artifact` + `actions/deploy-pages` akışıyla
   kuruldu. Repo ayarlarında Pages kaynağının "GitHub Actions" olması gerekiyor (bkz. kullanıcıya iletilen adımlar).
 - **Backend barındırma (Cloudflare Workers vs. Vercel Functions):** M6'da karara bağlanacak, henüz seçilmedi.

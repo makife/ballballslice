@@ -65,10 +65,11 @@ jobs:
           restore-keys: |
             Library-${{ runner.os }}-
 
-      - uses: game-ci/unity-builder@v4
+      - uses: game-ci/unity-builder@v6
         with:
           targetPlatform: WebGL
           buildMethod: BallBallSlice.Editor.Builders.BuildScript.Build
+          cliVersion: v0.1.72
 
       - uses: actions/upload-pages-artifact@v3
         with:

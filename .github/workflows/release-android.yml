@@ -28,11 +28,12 @@ jobs:
           restore-keys: |
             Library-Android-
 
-      - uses: game-ci/unity-builder@v4
+      - uses: game-ci/unity-builder@v6
         with:
           targetPlatform: Android
           androidAppBundle: true
           buildMethod: BallBallSlice.Editor.Builders.BuildScript.Build
+          cliVersion: v0.1.72
 
       - uses: softprops/action-gh-release@v2
         with:
