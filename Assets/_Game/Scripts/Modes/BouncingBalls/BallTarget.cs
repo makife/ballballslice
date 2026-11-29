@@ -72,23 +72,25 @@ namespace BallBallSlice.Modes.BouncingBalls
 
         private void OnCollisionEnter(Collision collision)
         {
-            // Carpma yuzeyinin normaline gore ilgili eksendeki hizi aynalayarak enerjiyi tam koruyoruz:
-            // boylece top her sekiste tam olarak hangi yukseklikten dusmusse o yukseklige geri zipliyor
-            // ve yatay hizi hic yavaslamadan/hizlanmadan duvardan duvara sabit kaliyor.
+            // ONEMLI: OnCollisionEnter cagrildiginda Unity'nin fizik cozucusu carpismayi ZATEN
+            // cozmus (PhysicsMaterial.bounciness=0 oldugu icin hizi sifirlamis) oluyor. Bu yuzden
+            // _rigidbody.linearVelocity'yi degil, carpma anindaki (cozumden once) gercek hizi veren
+            // collision.relativeVelocity'yi kullanmak gerekiyor; aksi halde zaten sifirlanmis hizi
+            // "aynalamis" oluyoruz ve top sekmeden dusup kaliyor.
             var normal = collision.GetContact(0).normal;
+            var impactVelocity = collision.relativeVelocity;
             var velocity = _rigidbody.linearVelocity;
 
             if (Mathf.Abs(normal.y) >= Mathf.Abs(normal.x))
             {
-                // Bu oyunda tek yatay yuzey yerdir (tavan yok); Unity'nin contact normal isareti
-                // surume/duruma gore degisebildigi icin isarete guvenmeden her zaman yukari zipla.
-                velocity.y = Mathf.Abs(velocity.y);
+                // Bu oyunda tek yatay yuzey yerdir (tavan yok); her zaman yukari zipla.
+                velocity.y = Mathf.Abs(impactVelocity.y);
             }
             else
             {
                 // Duvarlar sadece sol/sagda sabit konumda; merkeze dogru yansitmak icin normal'in
                 // isaretine degil, topun kendi X konumuna gore yone bakiyoruz.
-                velocity.x = Mathf.Abs(velocity.x) * -Mathf.Sign(transform.position.x);
+                velocity.x = Mathf.Abs(impactVelocity.x) * -Mathf.Sign(transform.position.x);
             }
 
             _rigidbody.linearVelocity = velocity;

@@ -88,11 +88,15 @@ Bu dosya, prompt'ta "mantıklı varsayımlar yap ve DECISIONS.md'ye yaz" denen k
     (`bounceHeightMin/Max`), genel hız çarpanı ciddi şekilde düşürüldü (`horizontalSpeedMin/Max`,
     `speedPerLevel/speedLevelCap`), §4'teki genel "speed" bloğu bloklar/yılan için ayrı tutuldu.
   - Karakter takip hassasiyeti (`followSharpness`) 12 → 25'e çıkarıldı, daha anlık tepki için.
-- **"Toplar yere düşünce zıplamıyor" hatası:** `OnCollisionEnter`'da `collision.GetContact(0).normal`'ın
-  işaretine (`Mathf.Sign(normal.y)`) güveniyordum; bu işaret beklenenin tersi çıkıp topu yukarı değil
-  aşağı itiyordu. Düzeltme: yerle temasta işarete bakmadan her zaman yukarı zıplıyor (bu oyunda tavan
-  yok, tek yatay yüzey yer), duvarla temasta da normal'in işaretine değil topun kendi X konumuna göre
-  (`-Mathf.Sign(transform.position.x)`) merkeze doğru yansıtıyor.
+- **"Toplar yere düşünce zıplamıyor, düşüp kalıyor" hatası (2 denemede düzeldi):**
+  1. İlk tahmin: `collision.GetContact(0).normal`'ın işaretine güvenmek yanlış yöne zıplatıyor
+     sanmıştım — işarete bakmadan her zaman yukarı zıplayacak şekilde değiştirdim ama sorun devam etti.
+  2. Gerçek neden: `OnCollisionEnter` çağrıldığında Unity'nin fizik çözücüsü çarpışmayı **zaten çözmüş**
+     oluyor (`PhysicsMaterial.bounciness = 0` olduğu için hızı sıfırlamış) — ben de script içinde
+     `_rigidbody.linearVelocity`'yi okuyunca zaten sıfırlanmış hızı "aynalıyordum" (sıfırı aynalamak
+     sıfır veriyor). Çözüm: çarpma anındaki (çözümden önceki) gerçek hızı veren
+     `collision.relativeVelocity`'yi kullanmak. Ground/Wall'lar statik (Rigidbody'siz) olduğu için bu
+     değer doğrudan topun çarpma anındaki kendi hızına eşit oluyor.
 
 ## M3 — Bloklar ve Yılan modları, mod rotasyonu, power-up'lar
 
