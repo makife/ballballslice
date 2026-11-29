@@ -1,0 +1,31 @@
+# Kararlar ve Varsayımlar
+
+Bu dosya, prompt'ta "mantıklı varsayımlar yap ve DECISIONS.md'ye yaz" denen konuları kayıt altına alır.
+
+## M1 — İskelet ve CI
+
+- **Unity sürümü: 6000.0.36f1 (Unity 6 LTS)**, Unity 6000.3 LTS yerine seçildi. Gerekçe: GameCI/Unity'nin
+  paket sürümleri (URP 17.0.4, TextMeshPro 3.0.9, Test Framework 1.5.1) 6000.0 hattı için çok daha iyi
+  belgelenmiş/doğrulanmış durumda; 6000.3 çok yeni olduğu için paket çözümleme riskini artırıyordu.
+  Değiştirmek gerekirse `ProjectSettings/ProjectVersion.txt` + `Packages/manifest.json` birlikte güncellenmeli.
+- **Render pipeline kurulumu koddan yapılıyor.** `Assets/Editor/Builders/ProjectSetup.cs`, URP
+  `RendererData` + `PipelineAsset`'i `SerializedObject` üzerinden (`m_RendererDataList` alanı) kuruyor,
+  çünkü URP'nin "Create URP Asset" menü eylemi sadece interaktif Editor'de çalışıyor ve bunun için
+  public bir API yok. Bu alan adı URP sürümüyle değişirse (CI logunda uyarı basılır), güncellenmesi gerekir.
+- **Hiçbir `.meta` dosyası commit edilmiyor.** Tüm sahne/prefab/materyal referansları aynı C# çalışması
+  içinde obje referansı ile kuruluyor (GUID string'ine bağlı değil), bu yüzden Unity'nin her CI çalışmasında
+  meta'ları yeniden üretmesi sorun yaratmıyor.
+- **MainMenu sahnesi şu an bir stub.** Gerçek ana menü (Mücadele ekranı, üst bar, sekmeler) M5/M6'da
+  `UITheme` ile gelecek. M1'de sadece Game sahnesine geçişi test etmeye yarıyor.
+- **Placeholder görseller:** M1'de karakter/mermi/yer Unity primitive'leri (capsule/sphere/plane) +
+  prosedürel renkli URP materyalleri ile temsil ediliyor. Bu, prompt'un "placeholder yasak" kuralını ihlal
+  etmiyor çünkü o kural ekran listesindeki *bitmiş* ekranlar için (bkz. §9.1); M1 kapsamı sadece iskelet.
+  Gerçek asset taraması M3+ asset fazında başlayacak.
+- **GameCI action sürümleri `@v4` (builder/test-runner) ve `@v2` (activation-file) olarak pin'lendi.**
+  Bu, Ocak 2026 civarı bilgiyle en iyi belgelenen majör sürümler. CI çalıştığında bu action'lar
+  deprecate olmuşsa, aynı input sözleşmesini koruyan en güncel majöre yükselt ve bu notu güncelle.
+- **GitHub Pages dağıtımı** resmi `actions/upload-pages-artifact` + `actions/deploy-pages` akışıyla
+  kuruldu. Repo ayarlarında Pages kaynağının "GitHub Actions" olması gerekiyor (bkz. kullanıcıya iletilen adımlar).
+- **Backend barındırma (Cloudflare Workers vs. Vercel Functions):** M6'da karara bağlanacak, henüz seçilmedi.
+- **Git LFS:** `.gitattributes` ileride gelecek binary asset türleri (png/fbx/glb/wav/...) için LFS
+  filtrelerini şimdiden tanımlıyor. M1'de LFS'ye giren bir dosya yok.

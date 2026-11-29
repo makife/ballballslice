@@ -1,0 +1,4 @@
+{
+  "version": 1,
+  "note": "M2'de doldurulacak: totalHpFormula, targetCounts, speedCurves, modWeights, upgradeCost (bkz. PROMPT §4)."
+}
