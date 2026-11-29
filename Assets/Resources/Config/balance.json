@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "totalHp": { "base": 60, "exponent": 1.45, "bossMultiplier": 3.0, "miniBossMultiplier": 1.8 },
   "bouncingBalls": {
     "countBase": 2,
@@ -47,7 +47,7 @@
     "startingLives": 1,
     "invincibilityDuration": 1.0,
     "bulletDamage": 1,
-    "fireRate": 20.0,
-    "bulletSpeed": 14.0
+    "fireRate": 28.0,
+    "bulletSpeed": 20.0
   }
 }

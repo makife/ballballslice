@@ -25,6 +25,7 @@ namespace BallBallSlice.Modes.BouncingBalls
         private BallTarget _childPrefab;
         private Rigidbody _rigidbody;
         private TextMesh _hpLabel;
+        private Vector3 _launchVelocity;
 
         private void Awake()
         {
@@ -67,30 +68,32 @@ namespace BallBallSlice.Modes.BouncingBalls
 
         public void LaunchVelocity(Vector3 velocity)
         {
+            _launchVelocity = velocity;
             _rigidbody.linearVelocity = velocity;
         }
 
         private void OnCollisionEnter(Collision collision)
         {
             // ONEMLI: OnCollisionEnter cagrildiginda Unity'nin fizik cozucusu carpismayi ZATEN
-            // cozmus (PhysicsMaterial.bounciness=0 oldugu icin hizi sifirlamis) oluyor. Bu yuzden
-            // _rigidbody.linearVelocity'yi degil, carpma anindaki (cozumden once) gercek hizi veren
-            // collision.relativeVelocity'yi kullanmak gerekiyor; aksi halde zaten sifirlanmis hizi
-            // "aynalamis" oluyoruz ve top sekmeden dusup kaliyor.
+            // cozmus oluyor (PhysicsMaterial.bounciness=0 hizi sifirliyor, surtunme de yatay hizi
+            // kademeli azaltiyor). Bu yuzden _rigidbody.linearVelocity'yi degil, carpma anindaki
+            // (cozumden once, surtunmesiz/kayipsiz) gercek hizi veren collision.relativeVelocity'yi
+            // temel aliyoruz; HER IKI ekseni de bundan geri yukleyerek (sadece sekme eksenini
+            // ters cevirerek) surtunmenin zamanla yatay hizi sifirlamasini (ve topun "oldugu yerde
+            // zipla maya baslamasini") onluyoruz.
             var normal = collision.GetContact(0).normal;
-            var impactVelocity = collision.relativeVelocity;
-            var velocity = _rigidbody.linearVelocity;
+            var velocity = collision.relativeVelocity;
 
             if (Mathf.Abs(normal.y) >= Mathf.Abs(normal.x))
             {
                 // Bu oyunda tek yatay yuzey yerdir (tavan yok); her zaman yukari zipla.
-                velocity.y = Mathf.Abs(impactVelocity.y);
+                velocity.y = Mathf.Abs(velocity.y);
             }
             else
             {
                 // Duvarlar sadece sol/sagda sabit konumda; merkeze dogru yansitmak icin normal'in
                 // isaretine degil, topun kendi X konumuna gore yone bakiyoruz.
-                velocity.x = Mathf.Abs(impactVelocity.x) * -Mathf.Sign(transform.position.x);
+                velocity.x = Mathf.Abs(velocity.x) * -Mathf.Sign(transform.position.x);
             }
 
             _rigidbody.linearVelocity = velocity;
@@ -145,7 +148,12 @@ namespace BallBallSlice.Modes.BouncingBalls
         {
             var child = Instantiate(_childPrefab, transform.position, Quaternion.identity);
             child.Initialize(hp, hp, _generation + 1, _childPrefab);
-            child.LaunchVelocity(new Vector3(direction * 2.5f, 3f, 0f));
+
+            // Cocuklar, bolundukleri topun ziplama yuksekligini (dikey firlatma hizini) devralir;
+            // boylece bir toptan dogan tum parcalar surekli ayni yuksekliga zipliyor.
+            var verticalSpeed = Mathf.Abs(_launchVelocity.y);
+            var horizontalSpeed = Mathf.Max(Mathf.Abs(_launchVelocity.x), 0.5f);
+            child.LaunchVelocity(new Vector3(direction * horizontalSpeed, verticalSpeed, 0f));
         }
     }
 }

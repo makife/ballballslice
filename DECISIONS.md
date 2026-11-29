@@ -159,3 +159,15 @@ Bu dosya, prompt'ta "mantıklı varsayımlar yap ve DECISIONS.md'ye yaz" denen k
   (`BallSplitMath.MaxGenerationsForStartHp`, topun KENDİ `_startHp`'sine göre hesaplanıyor — ebeveyninin
   değil). Ayrıca `fireRate` 10'dan 20/sn'ye çıkarıldı (hem "daha hızlı ateş" hem seviyelerin daha çabuk
   bitip boss'a ulaşılabilmesi için); `bulletDamage` 1'de bırakıldı (rakam birer birer azalma hissi kalsın).
+- **"Toplar zamanla ivme kaybedip olduğu yerde zıplamaya başlıyor" (3. playtest turu):**
+  `OnCollisionEnter`'da her çarpışmada sadece "sekme eksenini" (yer için Y, duvar için X) düzeltiyordum;
+  diğer eksen Unity'nin kendi sürtünme çözümünün bıraktığı (hafifçe azalmış) değerde kalıyordu — yüzlerce
+  sekişte bu birikip yatay hızı sıfırlıyordu. Düzeltme: artık `collision.relativeVelocity`'nin TÜMÜNÜ
+  (iki ekseni de) temel alıp sadece ilgili ekseni ters çeviriyorum; diğer eksen de sürtünmeden
+  etkilenmemiş çarpma-öncesi değerinden geliyor.
+- **"Bölünen parçalar ebeveynin yüksekliğini almalı":** `SpawnChild` çocuklara sabit bir hız
+  (`(dir*2.5, 3, 0)`) veriyordu, ebeveynin o anki fırlatma hızını değil. Artık `BallTarget` kendi
+  `_launchVelocity`'sini saklıyor ve bölününce çocuklara aynı dikey hızı (= aynı zıplama yüksekliği,
+  enerji-koruma sayesinde ömür boyu sabit kalıyor) ve aynı yatay hız büyüklüğünü (yön sol/sağ ayrılıyor)
+  devrediyor — bir topun tüm soyu aynı yükseklikte zıplıyor.
+- **Mermi hızı 14'ten 20'ye, ateş hızı 20'den 28/sn'ye çıkarıldı** (3. playtest turu, "biraz daha artır").
