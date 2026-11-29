@@ -30,6 +30,11 @@ Bu dosya, prompt'ta "mantıklı varsayımlar yap ve DECISIONS.md'ye yaz" denen k
   ("Build Finished, Result: Success") ama game-ci CLI'ın kendi doğrulama adımı çıktıyı varsayılan
   `build/` klasöründe arıyordu; `BuildScript.cs` ise `Builds/` (büyük B) klasörüne yazıyor. Bu girdi
   ikisini eşitliyor.
+- **`BuildScript.cs` artık "Build succeeded!" ve "Build results" bloğunu bire bir game-ci formatıyla
+  yazdırıyor.** Gerçek Unity build'i baştan beri başarılıydı ("Build Finished, Result: Success."),
+  ama game-ci CLI'ın `validateBuild` adımı Unity'nin sonucuna değil, kendi varsayılan BuildScript'inin
+  log'a yazdığı özel satırları (`Build succeeded!`, `Errors:`, `Size:` vb.) arıyor. Özel `buildMethod`
+  kullanan her proje bunları kendi yazdırmak zorunda — bkz. game-ci/documentation/example/BuildScript.cs.
 - **GitHub Pages dağıtımı** resmi `actions/upload-pages-artifact` + `actions/deploy-pages` akışıyla
   kuruldu. Repo ayarlarında Pages kaynağının "GitHub Actions" olması gerekiyor (bkz. kullanıcıya iletilen adımlar).
 - **Backend barındırma (Cloudflare Workers vs. Vercel Functions):** M6'da karara bağlanacak, henüz seçilmedi.
