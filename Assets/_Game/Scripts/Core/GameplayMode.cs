@@ -4,6 +4,7 @@ namespace BallBallSlice.Core
     {
         BouncingBalls,
         FallingBlocks,
-        Snake
+        Snake,
+        Boss
     }
 }

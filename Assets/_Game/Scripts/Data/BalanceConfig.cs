@@ -69,6 +69,15 @@ namespace BallBallSlice.Data
     }
 
     [Serializable]
+    public class BossConfig
+    {
+        public float actionInterval = 3f;
+        public float phaseSpeedMultiplier = 1.3f;
+        public int coinRewardFull = 30;
+        public int coinRewardMini = 10;
+    }
+
+    [Serializable]
     public class SpeedConfig
     {
         public float @base = 1.0f;
@@ -96,6 +105,7 @@ namespace BallBallSlice.Data
         public SnakeConfig snake = new SnakeConfig();
         public ModeRotationConfig modeRotation = new ModeRotationConfig();
         public PowerUpsConfig powerUps = new PowerUpsConfig();
+        public BossConfig boss = new BossConfig();
         public SpeedConfig speed = new SpeedConfig();
         public PlayerConfig player = new PlayerConfig();
     }

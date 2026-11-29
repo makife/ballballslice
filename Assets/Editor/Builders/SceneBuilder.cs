@@ -1,6 +1,7 @@
 using System.IO;
 using BallBallSlice.Core;
 using BallBallSlice.Gameplay;
+using BallBallSlice.Modes.Boss;
 using BallBallSlice.Modes.BouncingBalls;
 using BallBallSlice.Modes.FallingBlocks;
 using BallBallSlice.Modes.Snake;
@@ -41,10 +42,20 @@ namespace BallBallSlice.Editor.Builders
             var ballPrefab = BuildBallPrefab(coinPickupPrefab);
             var blockPrefab = BuildFallingBlockPrefab();
             var snakeSegmentPrefab = BuildSnakeSegmentPrefab();
+            var bossProjectilePrefab = BuildBossProjectilePrefab();
+            var bossPrefab = BuildBossPrefab();
 
             BuildBootScene();
             BuildMainMenuScene();
-            BuildGameScene(playerPrefab, ballPrefab, blockPrefab, snakeSegmentPrefab, coinPickupPrefab, powerUpPickupPrefab);
+            BuildGameScene(
+                playerPrefab,
+                ballPrefab,
+                blockPrefab,
+                snakeSegmentPrefab,
+                bossPrefab,
+                bossProjectilePrefab,
+                coinPickupPrefab,
+                powerUpPickupPrefab);
 
             EditorBuildSettings.scenes = new[]
             {
@@ -133,6 +144,13 @@ namespace BallBallSlice.Editor.Builders
             collider.isTrigger = true;
             collider.radius *= 2f;
 
+            // Oyuncunun kendi collider'i da trigger ve Rigidbody'siz; Unity iki Rigidbody'siz
+            // trigger collider arasinda OnTriggerEnter uretmiyor. En az bir tarafta kinematic
+            // Rigidbody olmasi gerekiyor (bkz. DECISIONS.md).
+            var rb = root.AddComponent<Rigidbody>();
+            rb.isKinematic = true;
+            rb.useGravity = false;
+
             root.AddComponent<CoinPickup>();
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
@@ -151,6 +169,10 @@ namespace BallBallSlice.Editor.Builders
 
             var collider = root.GetComponent<BoxCollider>();
             collider.isTrigger = true;
+
+            var rb = root.AddComponent<Rigidbody>();
+            rb.isKinematic = true;
+            rb.useGravity = false;
 
             root.AddComponent<PowerUpPickup>();
 
@@ -205,7 +227,7 @@ namespace BallBallSlice.Editor.Builders
             var rb = root.AddComponent<Rigidbody>();
             rb.mass = 1f;
 
-            var ballTarget = root.AddComponent<BallTarget>();
+            root.AddComponent<BallTarget>();
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
             Object.DestroyImmediate(root);
@@ -262,6 +284,47 @@ namespace BallBallSlice.Editor.Builders
             return prefab;
         }
 
+        private static GameObject BuildBossProjectilePrefab()
+        {
+            const string path = PrefabsFolder + "/BossProjectile.prefab";
+
+            var root = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            root.name = "BossProjectile";
+            root.transform.localScale = Vector3.one * 0.35f;
+            root.GetComponent<Renderer>().sharedMaterial = CreateColorMaterial("Mat_BossProjectile", new Color(0.95f, 0.2f, 0.6f));
+
+            var collider = root.GetComponent<SphereCollider>();
+            collider.isTrigger = true;
+
+            var rb = root.AddComponent<Rigidbody>();
+            rb.isKinematic = true;
+            rb.useGravity = false;
+
+            root.AddComponent<BossProjectile>();
+
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+            Object.DestroyImmediate(root);
+            return prefab;
+        }
+
+        private static GameObject BuildBossPrefab()
+        {
+            const string path = PrefabsFolder + "/Boss.prefab";
+
+            var root = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            root.name = "Boss";
+            root.GetComponent<Renderer>().sharedMaterial = CreateColorMaterial("Mat_Boss", new Color(0.6f, 0.6f, 0.6f));
+
+            var collider = root.GetComponent<SphereCollider>();
+            collider.isTrigger = true;
+
+            root.AddComponent<BossTarget>();
+
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+            Object.DestroyImmediate(root);
+            return prefab;
+        }
+
         private static void BuildBootScene()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -289,6 +352,8 @@ namespace BallBallSlice.Editor.Builders
             GameObject ballPrefab,
             GameObject blockPrefab,
             GameObject snakeSegmentPrefab,
+            GameObject bossPrefab,
+            GameObject bossProjectilePrefab,
             GameObject coinPickupPrefab,
             GameObject powerUpPickupPrefab)
         {
@@ -346,6 +411,15 @@ namespace BallBallSlice.Editor.Builders
             snakeSo.FindProperty("powerUpPickupPrefab").objectReferenceValue = powerUpPickupPrefab;
             snakeSo.ApplyModifiedPropertiesWithoutUndo();
 
+            var bossSpawnerGo = new GameObject("BossSpawner");
+            var bossSpawner = bossSpawnerGo.AddComponent<BossSpawner>();
+            var bossSo = new SerializedObject(bossSpawner);
+            bossSo.FindProperty("bossPrefab").objectReferenceValue = bossPrefab != null ? bossPrefab.GetComponent<BossTarget>() : null;
+            bossSo.FindProperty("projectilePrefab").objectReferenceValue = bossProjectilePrefab;
+            bossSo.FindProperty("minionBallPrefab").objectReferenceValue = ballPrefab != null ? ballPrefab.GetComponent<BallTarget>() : null;
+            bossSo.FindProperty("halfRangeX").floatValue = HalfRangeX;
+            bossSo.ApplyModifiedPropertiesWithoutUndo();
+
             var canvasGo = CreateHudCanvas(out var levelEndPanel);
 
             var levelManagerGo = new GameObject("LevelManager");
@@ -354,6 +428,7 @@ namespace BallBallSlice.Editor.Builders
             lmSo.FindProperty("ballsSpawner").objectReferenceValue = ballsSpawner;
             lmSo.FindProperty("blocksSpawner").objectReferenceValue = blocksSpawner;
             lmSo.FindProperty("snakeSpawner").objectReferenceValue = snakeSpawner;
+            lmSo.FindProperty("bossSpawner").objectReferenceValue = bossSpawner;
             lmSo.FindProperty("levelEndPanel").objectReferenceValue = levelEndPanel;
             lmSo.ApplyModifiedPropertiesWithoutUndo();
 

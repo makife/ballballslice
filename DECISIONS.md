@@ -114,6 +114,40 @@ Bu dosya, prompt'ta "mantıklı varsayımlar yap ve DECISIONS.md'ye yaz" denen k
   ödülleri şimdilik: coin veya power-up (bomba/hızlı atış/çift atış/mıknatıs).
 - **Çatlak efekti prosedürel** (hasar arttıkça materyal rengi koyulaşıyor), gerçek çatlak dokusu asset
   taraması sırasında eklenecek.
+- **Bölünme sayısı artık topun büyüklüğüne bağlı (oynanış geri bildirimi sonrası):** Sabit
+  `maxSplitGenerations` (3) her topu aynı sayıda böldüğü için büyük/küçük top farketmeksizin "4-5 kere
+  bölünüyor" hissi yaratıyordu — asıl istenen "büyük top daha çok, küçük top daha az bölünsün" idi. Bu
+  zaten `minHpToSplit` eşiğiyle doğal olarak sağlanıyordu (HP yarıya inerek eşiğin altına düşünce durur);
+  `minHpToSplit`'i 3'ten 8'e çıkarıp `maxSplitGenerations`'ı 3'ten 6'ya (sadece çok yüksek seviyelerde
+  patolojik 2^N patlamasını önleyen bir güvenlik sınırı olarak) gevşettim — pratikte artık asıl sınırlayıcı
+  HP büyüklüğü, sabit kademe sayısı değil.
+- **Mermi hasarı 8'den 1'e, ateş hızı 4'ten 10/sn'ye düşürüldü/çıkarıldı:** Kullanıcı HP rakamının
+  "birer birer" azalmasını ve ateşin "seri" hissetmesini istedi; tek mermi başına yüksek hasar yerine çok
+  sayıda düşük hasarlı mermi bu hissi veriyor. Toplam DPS benzer kalabilir ama rakamın akıcı azalması
+  önemliydi.
 - **Coin'ler artık gerçek "pickup" nesneleri** (M2'de anında cüzdana ekleniyordu): toplar/bloklar/yılan
   segmentleri öldüğünde bir `CoinPickup` düşürüyor, bu da Mıknatıs power-up'ının mantıklı olması için
   gerekliydi.
+- **Kritik tespit: `CoinPickup`/`PowerUpPickup`'ta da aynı "iki Rigidbody'siz trigger collider
+  birbirini görmüyor" hatası vardı** (Bullet-vs-FallingBlock'ta M3'te bulduğum hatanın aynısı) — oyuncunun
+  collider'ı da Rigidbody'siz trigger olduğu için bu pickup'lar muhtemelen hiç toplanamıyordu. Her ikisine
+  de kinematic Rigidbody eklendi.
+
+## M4 — Boss'lar
+
+- **4 boss tasarımı şimdilik sadece renk/ölçekle ayrışıyor** (Crimson/Violet/Ember/Teal), gerçek 3D
+  modeller asset taraması fazında eklenecek. Mini-boss aynı tasarım setini küçük ölçekte kullanıyor.
+- **Boss/mini-boss seviyeleri normal mod rotasyonunu (`ModeSelector`) geçersiz kılıyor:** Her 10. seviye
+  boss, 10'un katı olmayan her 5. seviye mini-boss — bu kontrol `LevelManager.StartLevel`'da
+  `ModeSelector.GetModeForLevel`'dan önce yapılıyor. Boss tasarım döngüsü `level/10 % 4` (tam boss) /
+  `level/5 % 4` (mini) ile ilerliyor.
+- **HP bar'ı** iki düz Cube (arka plan + dolum) ile, dolum X ekseninde ölçekleniyor — gerçek bir
+  Slider/Image UI bar'ı değil, dünya-uzayında basit bir prosedürel bar (polish fazında gerçek asset/UI'a
+  geçebilir).
+- **Hareket kalıbı basitleştirildi:** Boss her zaman sürekli yatay salınım yapıyor (taban hareket); bunun
+  üstüne periyodik olarak sırayla (dalış / nişanlı mermi yağmuru / minyon çağırma) tetikleniyor — spesifik
+  "şu anda sadece dalış yapıyor, hiç ateş etmiyor" gibi ayrık fazlar yerine hepsi aynı döngüde dönüşümlü.
+- **"Ekstra elmas ve sandık anahtarı" ödülü yok** (sandık sistemi M6'da gelecek) — boss yenilince şimdilik
+  bonus coin veriliyor (`boss.coinRewardFull`/`coinRewardMini`, balance.json'dan).
+- **Minyon toplar bölünmüyor** (`BallTarget.Initialize` ile `childPrefab=null` geçiliyor) — kaos
+  yaratmasın diye kasıtlı, gerçek "zıplayan toplar" modundaki toplarla karıştırılmamalı.

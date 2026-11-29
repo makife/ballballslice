@@ -1,5 +1,6 @@
 using System;
 using BallBallSlice.Gameplay;
+using BallBallSlice.Modes.Boss;
 using BallBallSlice.Modes.BouncingBalls;
 using UnityEngine;
 
@@ -40,7 +41,7 @@ namespace BallBallSlice.Core
 
         private void OnTriggerEnter(Collider other)
         {
-            if (other.GetComponent<BallTarget>() != null)
+            if (other.GetComponent<BallTarget>() != null || other.GetComponent<BossTarget>() != null)
             {
                 TakeHit();
             }

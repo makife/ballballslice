@@ -1,4 +1,5 @@
 using System.Collections;
+using BallBallSlice.Modes.Boss;
 using BallBallSlice.Modes.BouncingBalls;
 using BallBallSlice.Modes.FallingBlocks;
 using BallBallSlice.Modes.Snake;
@@ -17,6 +18,7 @@ namespace BallBallSlice.Core
         [SerializeField] private BouncingBallsSpawner ballsSpawner;
         [SerializeField] private FallingBlocksSpawner blocksSpawner;
         [SerializeField] private SnakeSpawner snakeSpawner;
+        [SerializeField] private BossSpawner bossSpawner;
         [SerializeField] private LevelEndPanel levelEndPanel;
 
         private GameplayMode _activeMode;
@@ -58,7 +60,11 @@ namespace BallBallSlice.Core
             State = GameState.Playing;
             BallTarget.ActiveCount = 0;
 
-            _activeMode = ModeSelector.GetModeForLevel(CurrentLevel);
+            // Her 10. seviye boss, her 5. seviye (10'un kati olmayan) mini-boss (PROMPT S2.4).
+            // Bu, normal mod rotasyonunu (ModeSelector) o seviye icin gecersiz kilar.
+            var isBossLevel = CurrentLevel % 10 == 0;
+            var isMiniBossLevel = !isBossLevel && CurrentLevel % 5 == 0;
+            _activeMode = isBossLevel || isMiniBossLevel ? GameplayMode.Boss : ModeSelector.GetModeForLevel(CurrentLevel);
 
             if (ballsSpawner != null)
             {
@@ -75,6 +81,11 @@ namespace BallBallSlice.Core
                 snakeSpawner.gameObject.SetActive(_activeMode == GameplayMode.Snake);
             }
 
+            if (bossSpawner != null)
+            {
+                bossSpawner.gameObject.SetActive(_activeMode == GameplayMode.Boss);
+            }
+
             switch (_activeMode)
             {
                 case GameplayMode.BouncingBalls:
@@ -85,6 +96,9 @@ namespace BallBallSlice.Core
                     break;
                 case GameplayMode.Snake:
                     snakeSpawner?.SpawnLevel(CurrentLevel);
+                    break;
+                case GameplayMode.Boss:
+                    bossSpawner?.SpawnLevel(CurrentLevel);
                     break;
             }
 
@@ -101,6 +115,8 @@ namespace BallBallSlice.Core
                     return blocksSpawner != null && blocksSpawner.IsLevelComplete;
                 case GameplayMode.Snake:
                     return snakeSpawner != null && snakeSpawner.IsLevelComplete;
+                case GameplayMode.Boss:
+                    return bossSpawner != null && bossSpawner.IsLevelComplete;
                 default:
                     return false;
             }

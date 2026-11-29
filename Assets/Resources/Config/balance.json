@@ -1,12 +1,12 @@
 {
-  "version": 4,
+  "version": 5,
   "totalHp": { "base": 60, "exponent": 1.45, "bossMultiplier": 3.0, "miniBossMultiplier": 1.8 },
   "bouncingBalls": {
     "countBase": 2,
     "countPerLevel": 0.25,
     "countMax": 7,
-    "maxSplitGenerations": 3,
-    "minHpToSplit": 3,
+    "maxSplitGenerations": 6,
+    "minHpToSplit": 8,
     "splitHpFraction": 0.5,
     "horizontalSpeedMin": 1.2,
     "horizontalSpeedMax": 2.0,
@@ -39,12 +39,13 @@
     "maxRepeat": 2
   },
   "powerUps": { "durationSeconds": 8.0, "bombDamage": 9999 },
+  "boss": { "actionInterval": 3.0, "phaseSpeedMultiplier": 1.3, "coinRewardFull": 30, "coinRewardMini": 10 },
   "speed": { "base": 1.0, "perLevel": 0.02, "max": 2.5 },
   "player": {
     "startingLives": 1,
     "invincibilityDuration": 1.0,
-    "bulletDamage": 8,
-    "fireRate": 4.0,
+    "bulletDamage": 1,
+    "fireRate": 10.0,
     "bulletSpeed": 14.0
   }
 }
