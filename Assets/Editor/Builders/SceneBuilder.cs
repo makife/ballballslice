@@ -1,6 +1,9 @@
 using System.IO;
 using BallBallSlice.Core;
+using BallBallSlice.Gameplay;
 using BallBallSlice.Modes.BouncingBalls;
+using BallBallSlice.Modes.FallingBlocks;
+using BallBallSlice.Modes.Snake;
 using BallBallSlice.Player;
 using BallBallSlice.UI;
 using UnityEditor;
@@ -32,12 +35,16 @@ namespace BallBallSlice.Editor.Builders
             EnsureFolder(PrefabsFolder);
 
             var bulletPrefab = BuildBulletPrefab();
+            var coinPickupPrefab = BuildCoinPickupPrefab();
+            var powerUpPickupPrefab = BuildPowerUpPickupPrefab();
             var playerPrefab = BuildPlayerPrefab(bulletPrefab);
-            var ballPrefab = BuildBallPrefab();
+            var ballPrefab = BuildBallPrefab(coinPickupPrefab);
+            var blockPrefab = BuildFallingBlockPrefab();
+            var snakeSegmentPrefab = BuildSnakeSegmentPrefab();
 
             BuildBootScene();
             BuildMainMenuScene();
-            BuildGameScene(playerPrefab, ballPrefab);
+            BuildGameScene(playerPrefab, ballPrefab, blockPrefab, snakeSegmentPrefab, coinPickupPrefab, powerUpPickupPrefab);
 
             EditorBuildSettings.scenes = new[]
             {
@@ -113,6 +120,45 @@ namespace BallBallSlice.Editor.Builders
             return prefab;
         }
 
+        private static GameObject BuildCoinPickupPrefab()
+        {
+            const string path = PrefabsFolder + "/CoinPickup.prefab";
+
+            var root = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            root.name = "CoinPickup";
+            root.transform.localScale = Vector3.one * 0.25f;
+            root.GetComponent<Renderer>().sharedMaterial = CreateColorMaterial("Mat_Coin", new Color(1f, 0.84f, 0.1f));
+
+            var collider = root.GetComponent<SphereCollider>();
+            collider.isTrigger = true;
+            collider.radius *= 2f;
+
+            root.AddComponent<CoinPickup>();
+
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+            Object.DestroyImmediate(root);
+            return prefab;
+        }
+
+        private static GameObject BuildPowerUpPickupPrefab()
+        {
+            const string path = PrefabsFolder + "/PowerUpPickup.prefab";
+
+            var root = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            root.name = "PowerUpPickup";
+            root.transform.localScale = Vector3.one * 0.4f;
+            root.GetComponent<Renderer>().sharedMaterial = CreateColorMaterial("Mat_PowerUp", new Color(0.7f, 0.3f, 0.95f));
+
+            var collider = root.GetComponent<BoxCollider>();
+            collider.isTrigger = true;
+
+            root.AddComponent<PowerUpPickup>();
+
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+            Object.DestroyImmediate(root);
+            return prefab;
+        }
+
         private static GameObject BuildPlayerPrefab(GameObject bulletPrefab)
         {
             const string path = PrefabsFolder + "/Player.prefab";
@@ -128,6 +174,7 @@ namespace BallBallSlice.Editor.Builders
 
             root.AddComponent<PlayerController>();
             root.AddComponent<PlayerHealth>();
+            root.AddComponent<PlayerPowerUps>();
 
             var firePoint = new GameObject("FirePoint").transform;
             firePoint.SetParent(root.transform);
@@ -144,7 +191,7 @@ namespace BallBallSlice.Editor.Builders
             return prefab;
         }
 
-        private static GameObject BuildBallPrefab()
+        private static GameObject BuildBallPrefab(GameObject coinPickupPrefab)
         {
             const string path = PrefabsFolder + "/BallTarget.prefab";
 
@@ -158,7 +205,57 @@ namespace BallBallSlice.Editor.Builders
             var rb = root.AddComponent<Rigidbody>();
             rb.mass = 1f;
 
-            root.AddComponent<BallTarget>();
+            var ballTarget = root.AddComponent<BallTarget>();
+
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+            Object.DestroyImmediate(root);
+
+            var so = new SerializedObject(prefab.GetComponent<BallTarget>());
+            so.FindProperty("coinPickupPrefab").objectReferenceValue = coinPickupPrefab;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            return prefab;
+        }
+
+        private static GameObject BuildFallingBlockPrefab()
+        {
+            const string path = PrefabsFolder + "/FallingBlock.prefab";
+
+            var root = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            root.name = "FallingBlock";
+            root.GetComponent<Renderer>().sharedMaterial = CreateColorMaterial("Mat_Block", new Color(0.55f, 0.4f, 0.75f));
+
+            var collider = root.GetComponent<BoxCollider>();
+            collider.isTrigger = true;
+
+            var rb = root.AddComponent<Rigidbody>();
+            rb.isKinematic = true;
+            rb.useGravity = false;
+
+            root.AddComponent<FallingBlockTarget>();
+
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+            Object.DestroyImmediate(root);
+            return prefab;
+        }
+
+        private static GameObject BuildSnakeSegmentPrefab()
+        {
+            const string path = PrefabsFolder + "/SnakeSegment.prefab";
+
+            var root = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            root.name = "SnakeSegment";
+            root.transform.localScale = Vector3.one * 0.55f;
+            root.GetComponent<Renderer>().sharedMaterial = CreateColorMaterial("Mat_Snake", new Color(0.3f, 0.8f, 0.5f));
+
+            var collider = root.GetComponent<SphereCollider>();
+            collider.isTrigger = true;
+
+            var rb = root.AddComponent<Rigidbody>();
+            rb.isKinematic = true;
+            rb.useGravity = false;
+
+            root.AddComponent<SnakeSegment>();
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
             Object.DestroyImmediate(root);
@@ -187,7 +284,13 @@ namespace BallBallSlice.Editor.Builders
             EditorSceneManager.SaveScene(scene, MainMenuScenePath);
         }
 
-        private static void BuildGameScene(GameObject playerPrefab, GameObject ballPrefab)
+        private static void BuildGameScene(
+            GameObject playerPrefab,
+            GameObject ballPrefab,
+            GameObject blockPrefab,
+            GameObject snakeSegmentPrefab,
+            GameObject coinPickupPrefab,
+            GameObject powerUpPickupPrefab)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -219,19 +322,38 @@ namespace BallBallSlice.Editor.Builders
                 playerInstance.transform.position = new Vector3(0f, -0.5f, 0f);
             }
 
-            var spawnerGo = new GameObject("BouncingBallsSpawner");
-            var spawner = spawnerGo.AddComponent<BouncingBallsSpawner>();
-            var spawnerSo = new SerializedObject(spawner);
-            spawnerSo.FindProperty("ballPrefab").objectReferenceValue = ballPrefab != null ? ballPrefab.GetComponent<BallTarget>() : null;
-            spawnerSo.FindProperty("halfRangeX").floatValue = HalfRangeX;
-            spawnerSo.ApplyModifiedPropertiesWithoutUndo();
+            var ballsSpawnerGo = new GameObject("BouncingBallsSpawner");
+            var ballsSpawner = ballsSpawnerGo.AddComponent<BouncingBallsSpawner>();
+            var ballsSo = new SerializedObject(ballsSpawner);
+            ballsSo.FindProperty("ballPrefab").objectReferenceValue = ballPrefab != null ? ballPrefab.GetComponent<BallTarget>() : null;
+            ballsSo.FindProperty("halfRangeX").floatValue = HalfRangeX;
+            ballsSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var blocksSpawnerGo = new GameObject("FallingBlocksSpawner");
+            var blocksSpawner = blocksSpawnerGo.AddComponent<FallingBlocksSpawner>();
+            var blocksSo = new SerializedObject(blocksSpawner);
+            blocksSo.FindProperty("blockPrefab").objectReferenceValue = blockPrefab != null ? blockPrefab.GetComponent<FallingBlockTarget>() : null;
+            blocksSo.FindProperty("coinPickupPrefab").objectReferenceValue = coinPickupPrefab;
+            blocksSo.FindProperty("powerUpPickupPrefab").objectReferenceValue = powerUpPickupPrefab;
+            blocksSo.FindProperty("halfRangeX").floatValue = HalfRangeX;
+            blocksSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var snakeSpawnerGo = new GameObject("SnakeSpawner");
+            var snakeSpawner = snakeSpawnerGo.AddComponent<SnakeSpawner>();
+            var snakeSo = new SerializedObject(snakeSpawner);
+            snakeSo.FindProperty("segmentPrefab").objectReferenceValue = snakeSegmentPrefab != null ? snakeSegmentPrefab.GetComponent<SnakeSegment>() : null;
+            snakeSo.FindProperty("coinPickupPrefab").objectReferenceValue = coinPickupPrefab;
+            snakeSo.FindProperty("powerUpPickupPrefab").objectReferenceValue = powerUpPickupPrefab;
+            snakeSo.ApplyModifiedPropertiesWithoutUndo();
 
             var canvasGo = CreateHudCanvas(out var levelEndPanel);
 
             var levelManagerGo = new GameObject("LevelManager");
             var levelManager = levelManagerGo.AddComponent<LevelManager>();
             var lmSo = new SerializedObject(levelManager);
-            lmSo.FindProperty("spawner").objectReferenceValue = spawner;
+            lmSo.FindProperty("ballsSpawner").objectReferenceValue = ballsSpawner;
+            lmSo.FindProperty("blocksSpawner").objectReferenceValue = blocksSpawner;
+            lmSo.FindProperty("snakeSpawner").objectReferenceValue = snakeSpawner;
             lmSo.FindProperty("levelEndPanel").objectReferenceValue = levelEndPanel;
             lmSo.ApplyModifiedPropertiesWithoutUndo();
 

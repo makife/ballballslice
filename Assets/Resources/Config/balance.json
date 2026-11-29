@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "totalHp": { "base": 60, "exponent": 1.45, "bossMultiplier": 3.0, "miniBossMultiplier": 1.8 },
   "bouncingBalls": {
     "countBase": 2,
@@ -15,7 +15,31 @@
     "speedPerLevel": 0.015,
     "speedLevelCap": 1.6
   },
-  "speed": { "base": 3.5, "perLevel": 0.02, "max": 2.5 },
+  "fallingBlocks": {
+    "countBase": 10,
+    "countPerLevel": 1,
+    "countMax": 60,
+    "rowInterval": 1.2,
+    "dangerLineY": -2.5,
+    "iceBoxChance": 0.25
+  },
+  "snake": {
+    "countBase": 8,
+    "countPerLevel": 0.5,
+    "countMax": 40,
+    "specialSegmentChance": 0.15,
+    "zigzagAmplitude": 1.6,
+    "dangerLineY": -2.5
+  },
+  "modeRotation": {
+    "forcedBallsUntilLevel": 3,
+    "ballsWeight": 0.5,
+    "blocksWeight": 0.3,
+    "snakeWeight": 0.2,
+    "maxRepeat": 2
+  },
+  "powerUps": { "durationSeconds": 8.0, "bombDamage": 9999 },
+  "speed": { "base": 1.0, "perLevel": 0.02, "max": 2.5 },
   "player": {
     "startingLives": 1,
     "invincibilityDuration": 1.0,

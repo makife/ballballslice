@@ -5,7 +5,7 @@ using UnityEngine;
 namespace BallBallSlice.Modes.BouncingBalls
 {
     [RequireComponent(typeof(Rigidbody))]
-    public class BallTarget : MonoBehaviour
+    public class BallTarget : MonoBehaviour, IDamageable
     {
         // LevelManager seviyenin bitip bitmedigini bu sayaci izleyerek anliyor.
         public static int ActiveCount;
@@ -17,6 +17,7 @@ namespace BallBallSlice.Modes.BouncingBalls
 
         [SerializeField] private float baseVisualScale = 1f;
         [SerializeField] private float referenceHp = 60f;
+        [SerializeField] private GameObject coinPickupPrefab;
 
         private int _startHp;
         private int _currentHp;
@@ -79,11 +80,15 @@ namespace BallBallSlice.Modes.BouncingBalls
 
             if (Mathf.Abs(normal.y) >= Mathf.Abs(normal.x))
             {
-                velocity.y = Mathf.Abs(velocity.y) * Mathf.Sign(normal.y == 0f ? 1f : normal.y);
+                // Bu oyunda tek yatay yuzey yerdir (tavan yok); Unity'nin contact normal isareti
+                // surume/duruma gore degisebildigi icin isarete guvenmeden her zaman yukari zipla.
+                velocity.y = Mathf.Abs(velocity.y);
             }
             else
             {
-                velocity.x = Mathf.Abs(velocity.x) * Mathf.Sign(normal.x);
+                // Duvarlar sadece sol/sagda sabit konumda; merkeze dogru yansitmak icin normal'in
+                // isaretine degil, topun kendi X konumuna gore yone bakiyoruz.
+                velocity.x = Mathf.Abs(velocity.x) * -Mathf.Sign(transform.position.x);
             }
 
             _rigidbody.linearVelocity = velocity;
@@ -124,9 +129,9 @@ namespace BallBallSlice.Modes.BouncingBalls
                 SpawnChild(childHp, 1f);
             }
 
-            if (CoinWallet.Instance != null)
+            if (coinPickupPrefab != null)
             {
-                CoinWallet.Instance.Add(1);
+                Instantiate(coinPickupPrefab, transform.position, Quaternion.identity);
             }
 
             Destroy(gameObject);

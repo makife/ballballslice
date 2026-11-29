@@ -1,4 +1,5 @@
 using BallBallSlice.Data;
+using BallBallSlice.Gameplay;
 using UnityEngine;
 
 namespace BallBallSlice.Player
@@ -23,6 +24,9 @@ namespace BallBallSlice.Player
 
         private void Update()
         {
+            var fastShot = PlayerPowerUps.Instance != null && PlayerPowerUps.Instance.FastShotActive;
+            var effectiveRate = fastShot ? fireRate * 2f : fireRate;
+
             _cooldown -= Time.deltaTime;
             if (_cooldown > 0f)
             {
@@ -30,7 +34,7 @@ namespace BallBallSlice.Player
             }
 
             Fire();
-            _cooldown = 1f / fireRate;
+            _cooldown = 1f / effectiveRate;
         }
 
         private void Fire()
@@ -41,7 +45,22 @@ namespace BallBallSlice.Player
             }
 
             var spawnPoint = firePoint != null ? firePoint.position : transform.position;
-            var bullet = Instantiate(bulletPrefab, spawnPoint, Quaternion.identity);
+            var doubleShot = PlayerPowerUps.Instance != null && PlayerPowerUps.Instance.DoubleShotActive;
+
+            if (doubleShot)
+            {
+                FireBullet(spawnPoint + Vector3.right * 0.25f);
+                FireBullet(spawnPoint + Vector3.left * 0.25f);
+            }
+            else
+            {
+                FireBullet(spawnPoint);
+            }
+        }
+
+        private void FireBullet(Vector3 position)
+        {
+            var bullet = Instantiate(bulletPrefab, position, Quaternion.identity);
             bullet.Launch(Vector3.up * bulletSpeed, _damage);
         }
     }

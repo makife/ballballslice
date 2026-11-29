@@ -1,4 +1,5 @@
 using System;
+using BallBallSlice.Gameplay;
 using BallBallSlice.Modes.BouncingBalls;
 using UnityEngine;
 
@@ -48,6 +49,11 @@ namespace BallBallSlice.Core
         public void TakeHit()
         {
             if (Time.time < _invincibleUntil)
+            {
+                return;
+            }
+
+            if (PlayerPowerUps.Instance != null && PlayerPowerUps.Instance.ShieldActive)
             {
                 return;
             }

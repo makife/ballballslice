@@ -30,9 +30,48 @@ namespace BallBallSlice.Data
     }
 
     [Serializable]
+    public class FallingBlocksConfig
+    {
+        public float countBase = 10f;
+        public float countPerLevel = 1f;
+        public int countMax = 60;
+        public float rowInterval = 1.2f;
+        public float dangerLineY = -2.5f;
+        public float iceBoxChance = 0.25f;
+    }
+
+    [Serializable]
+    public class SnakeConfig
+    {
+        public float countBase = 8f;
+        public float countPerLevel = 0.5f;
+        public int countMax = 40;
+        public float specialSegmentChance = 0.15f;
+        public float zigzagAmplitude = 1.6f;
+        public float dangerLineY = -2.5f;
+    }
+
+    [Serializable]
+    public class ModeRotationConfig
+    {
+        public int forcedBallsUntilLevel = 3;
+        public float ballsWeight = 0.5f;
+        public float blocksWeight = 0.3f;
+        public float snakeWeight = 0.2f;
+        public int maxRepeat = 2;
+    }
+
+    [Serializable]
+    public class PowerUpsConfig
+    {
+        public float durationSeconds = 8f;
+        public int bombDamage = 9999;
+    }
+
+    [Serializable]
     public class SpeedConfig
     {
-        public float @base = 3.5f;
+        public float @base = 1.0f;
         public float perLevel = 0.02f;
         public float max = 2.5f;
     }
@@ -53,6 +92,10 @@ namespace BallBallSlice.Data
         public int version = 1;
         public TotalHpConfig totalHp = new TotalHpConfig();
         public BouncingBallsConfig bouncingBalls = new BouncingBallsConfig();
+        public FallingBlocksConfig fallingBlocks = new FallingBlocksConfig();
+        public SnakeConfig snake = new SnakeConfig();
+        public ModeRotationConfig modeRotation = new ModeRotationConfig();
+        public PowerUpsConfig powerUps = new PowerUpsConfig();
         public SpeedConfig speed = new SpeedConfig();
         public PlayerConfig player = new PlayerConfig();
     }
@@ -90,6 +133,20 @@ namespace BallBallSlice.Data
         public static int BouncingBallCountForLevel(int level)
         {
             var c = Data.bouncingBalls;
+            var count = c.countBase + level * c.countPerLevel;
+            return Mathf.Clamp(Mathf.RoundToInt(count), 1, c.countMax);
+        }
+
+        public static int FallingBlockCountForLevel(int level)
+        {
+            var c = Data.fallingBlocks;
+            var count = c.countBase + level * c.countPerLevel;
+            return Mathf.Clamp(Mathf.RoundToInt(count), 1, c.countMax);
+        }
+
+        public static int SnakeSegmentCountForLevel(int level)
+        {
+            var c = Data.snake;
             var count = c.countBase + level * c.countPerLevel;
             return Mathf.Clamp(Mathf.RoundToInt(count), 1, c.countMax);
         }

@@ -88,3 +88,28 @@ Bu dosya, prompt'ta "mantıklı varsayımlar yap ve DECISIONS.md'ye yaz" denen k
     (`bounceHeightMin/Max`), genel hız çarpanı ciddi şekilde düşürüldü (`horizontalSpeedMin/Max`,
     `speedPerLevel/speedLevelCap`), §4'teki genel "speed" bloğu bloklar/yılan için ayrı tutuldu.
   - Karakter takip hassasiyeti (`followSharpness`) 12 → 25'e çıkarıldı, daha anlık tepki için.
+- **"Toplar yere düşünce zıplamıyor" hatası:** `OnCollisionEnter`'da `collision.GetContact(0).normal`'ın
+  işaretine (`Mathf.Sign(normal.y)`) güveniyordum; bu işaret beklenenin tersi çıkıp topu yukarı değil
+  aşağı itiyordu. Düzeltme: yerle temasta işarete bakmadan her zaman yukarı zıplıyor (bu oyunda tavan
+  yok, tek yatay yüzey yer), duvarla temasta da normal'in işaretine değil topun kendi X konumuna göre
+  (`-Mathf.Sign(transform.position.x)`) merkeze doğru yansıtıyor.
+
+## M3 — Bloklar ve Yılan modları, mod rotasyonu, power-up'lar
+
+- **Tüm hedef türleri (`BallTarget`, `FallingBlockTarget`, `SnakeSegment`) `IDamageable` arayüzünü
+  uyguluyor**, `Bullet` tek bir `GetComponent<IDamageable>()` ile hepsini vurabiliyor.
+- **Mod rotasyonu saf/deterministik bir fonksiyon** (`ModeSelector.GetModeForLevel`): aynı seviye
+  numarası her çağrıldığında aynı modu döndürür (1'den o seviyeye kadar yeniden simüle ederek).
+  Ağırlıklar ve "forcedBallsUntilLevel"/"maxRepeat" balance.json'dan okunuyor.
+- **Yılan modu basitleştirildi:** Gerçek bir "takip eden" path-history sistemi yerine, her segmentin
+  X sapması kendi O ANKİ dünya Y konumunun bir sinüs fonksiyonu — zincir indikçe segmentler görsel
+  olarak kıvrılıyor ama gerçek bir "geçmiş yol" hafızası yok. Segment öldüğünde listeden çıkarılıp
+  kalan segmentlerin index'leri bir sonraki frame'de otomatik kayıyor (ani değil, yumuşak kapanma
+  animasyonu yok — polish fazında eklenebilir).
+- **Bloklar modunda "silah parçası" ödülü yok** (Ekipman sistemi henüz M5'te gelmedi). Buz kutusu
+  ödülleri şimdilik: coin veya power-up (bomba/hızlı atış/çift atış/mıknatıs).
+- **Çatlak efekti prosedürel** (hasar arttıkça materyal rengi koyulaşıyor), gerçek çatlak dokusu asset
+  taraması sırasında eklenecek.
+- **Coin'ler artık gerçek "pickup" nesneleri** (M2'de anında cüzdana ekleniyordu): toplar/bloklar/yılan
+  segmentleri öldüğünde bir `CoinPickup` düşürüyor, bu da Mıknatıs power-up'ının mantıklı olması için
+  gerekliydi.
