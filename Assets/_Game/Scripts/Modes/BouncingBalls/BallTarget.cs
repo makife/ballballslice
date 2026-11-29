@@ -87,13 +87,27 @@ namespace BallBallSlice.Modes.BouncingBalls
             if (Mathf.Abs(normal.y) >= Mathf.Abs(normal.x))
             {
                 // Bu oyunda tek yatay yuzey yerdir (tavan yok); her zaman yukari zipla.
+                // Yukseklik tam korunuyor (enerji kaybi yok) - sadece yatay hiza kucuk bir
+                // rastgelelik ekliyoruz, aksi halde yatay hareket de tam periyodik olup topun
+                // surekli ayni capraz yolu izlemesine (robotik, "donguye sikismis" gorunume) sebep
+                // oluyordu.
                 velocity.y = Mathf.Abs(velocity.y);
+                velocity.x *= Random.Range(0.88f, 1.12f);
             }
             else
             {
                 // Duvarlar sadece sol/sagda sabit konumda; merkeze dogru yansitmak icin normal'in
                 // isaretine degil, topun kendi X konumuna gore yone bakiyoruz.
-                velocity.x = Mathf.Abs(velocity.x) * -Mathf.Sign(transform.position.x);
+                velocity.x = Mathf.Abs(velocity.x) * -Mathf.Sign(transform.position.x) * Random.Range(0.88f, 1.12f);
+            }
+
+            // Rastgelelik zamanla asiri yavaslama/hizlanmaya savrulmasin diye, topun kendi
+            // firlatma hizina gore makul bir aralikta tutuluyor.
+            var minSpeed = Mathf.Abs(_launchVelocity.x) * 0.5f;
+            var maxSpeed = Mathf.Abs(_launchVelocity.x) * 1.5f;
+            if (maxSpeed > 0.01f)
+            {
+                velocity.x = Mathf.Sign(velocity.x) * Mathf.Clamp(Mathf.Abs(velocity.x), minSpeed, maxSpeed);
             }
 
             _rigidbody.linearVelocity = velocity;

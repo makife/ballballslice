@@ -171,3 +171,10 @@ Bu dosya, prompt'ta "mantıklı varsayımlar yap ve DECISIONS.md'ye yaz" denen k
   enerji-koruma sayesinde ömür boyu sabit kalıyor) ve aynı yatay hız büyüklüğünü (yön sol/sağ ayrılıyor)
   devrediyor — bir topun tüm soyu aynı yükseklikte zıplıyor.
 - **Mermi hızı 14'ten 20'ye, ateş hızı 20'den 28/sn'ye çıkarıldı** (3. playtest turu, "biraz daha artır").
+- **"Toplar çapraz olarak hep aynı yere düşüp geliyor" (4. playtest turu):** Önceki turda enerjiyi TAM
+  koruyan sekme, topu matematiksel olarak mükemmel periyodik bir yörüngeye hapsetti (sürtünme/kayıp
+  olmadığı için aynı açı+hızla sekince kutunun içinde tıpatıp aynı çapraz yolu sonsuza dek tekrarlıyor —
+  klasik "bilardo topu" rezonansı). Çözüm: yükseklik (dikey hız) hâlâ tam korunuyor, ama her sekişte
+  yatay hıza küçük bir rastgelelik (`Random.Range(0.88f, 1.12f)`) ekleniyor; bu da yörüngeyi kırıp
+  hareketi doğallaştırıyor. Savrulmayı önlemek için yatay hız, topun kendi fırlatma hızının
+  %50-%150 aralığında clamp'leniyor.
