@@ -224,3 +224,46 @@ Bu dosya, prompt'ta "mantıklı varsayımlar yap ve DECISIONS.md'ye yaz" denen k
 - Ana menu artik "bosluga dokun" degil, iki buton (BATTLE/KARAKTER). Gercek ana ekran (ust bar,
   para birimleri, gorevler, PROMPT S6.1) hala M6'da UITheme ile gelecek; bu sadece Karakter
   ekranina gidebilmek icin gereken minimum navigasyon.
+
+## Asset gecisi (M6 oncesi, kullanici talebiyle one alindi)
+
+- Yol haritasinda asset taramasi M8'e (cila fazi) konulmustu, ama M1-M5'in hepsi placeholder
+  primitive'lerle kaldigi icin kullanici oyunun "aptal durdugunu" belirtti ve asset taramasini
+  simdi (M6'dan once) yapmaya karar verdik. Bu round sadece oyuncu karakterini kapsiyor; UI/ses/
+  boss/silah asset'leri sonraki round(lar)da gelecek (bkz. ASSETS.md "Eksik" notu).
+- **Bu makinede Blender, ffmpeg ve ImageMagick kurulu degil** (sadece Windows'un kendi
+  convert.exe'si var, ImageMagick degil). PROMPT S9'daki islem adimlari bunun yerine:
+  - 3D model pivot/olcek/materyal duzeltmeleri: Blender yerine bir Unity
+    `AssetPostprocessor` (`CharacterModelImportSettings.cs`) ile, import aninda kodla.
+  - Ses normalizasyonu: ffmpeg yerine kaynak dosyalar (Kenney zaten temiz/normalize) oldugu
+    gibi kullanilacak.
+  - Sprite sheet kesme: ImageMagick yerine Unity `TextureImporter`/Sprite Editor API'siyle kodla
+    (henuz bir sprite sheet islenmedi, ileride gerekirse).
+- **Karakter: Kenney "Animated Characters Protagonists" paketi** (CC0) secildi, Quaternius'un
+  "Ultimate Modular Men/Women" paketleri yerine — ikincisi sadece Google Drive klasoru olarak
+  dagitiliyor (scriptlenebilir dogrudan indirme linki yok), Kenney ise kenney.nl'nin kendi
+  `/download-link/<hex>` API'siyle (sayfadaki `data-download-id` = hex("assets/<slug>")) dogrudan
+  `curl` ile indirilebiliyor. "Adventurer" (yesil/haki) skin'i secildi; diger 4 skin indirildi ama
+  entegre edilmedi.
+- **Mecanim (Humanoid/Generic Avatar) yerine Legacy animasyon tipi kullanildi.** Model ve her
+  animasyon ayri FBX dosyasi oldugu icin Mecanim Avatar eslestirmesi (ya da "Copy From Other
+  Avatar") gerekirdi; bunun yerine tum bu FBX'ler `CharacterModelImportSettings.cs` ile
+  `ModelImporterAnimationType.Legacy`'e zorlaniyor ve her animasyon-only FBX'in tek klibi dosya
+  adiyla (orn. "run") yeniden adlandiriliyor. `PlayerAnimatorBridge`, sahnede kurulan
+  `UnityEngine.Animation` bilesenini klip adiyla `CrossFade()` cagirarak oynatiyor — ne
+  AnimatorController ne Avatar kurulumu gerekti. Bu, Unity Editor'e hic erisimimiz olmadigi icin
+  (kullanici Editor'u hic acmiyor) Avatar eslestirmesini Inspector'da elle dogrulayamamamizla da
+  uyumlu: Legacy, "ayni isim+hiyerarsideki kemikler" varsayimiyla calisiyor, ekstra kurulum yok.
+  `materialImportMode = None` ayarlandi (FBX'in kendi/eksik materyal referanslarindan pembe
+  "missing material" cikmasin diye), materyal kodla (skin PNG + URP/Lit shader) atanıyor.
+- **"Ates etme" animasyonu surekli donguyle (loop) oynuyor, mermi basina tetiklenmiyor:** oyuncu
+  pratikte her zaman otomatik ates ettigi icin (balance.json'da fireRate=28/sn) "shoot" klibini
+  tek atis basina Play() etmek anlamsiz/titrek olurdu; bunun yerine karakter hareket etmiyorken
+  varsayilan olarak "shoot" dongusu, hareket ederken "run" dongusu oynuyor. "Hasar alma" icin ayri
+  bir klip yok, "punch" odunc alindi (kisa bir "flinch" hissi versin diye); "zafer" icin ayri bir
+  klip henuz yok (indirilen "jump" klibi bu round'a dahil edilmedi, M6/M8'de eklenebilir).
+- **Karakterin tam yukseklik/pivot olcusu dogrulanamadi** (Unity Editor'e erisim yok, gorsel
+  kontrol ancak WebGL build'de mumkun). `CapsuleCollider` eski capsule ile ayni boyutlarda
+  (height=2, radius=0.4, merkez=0) birakildi, model `(0,-1,0)` yerel pozisyonunda (ayaklarin
+  capsule'un altiyla hizalanmasi varsayimiyla) yerlestirildi. Top fizigindeki gibi, playtest
+  geri bildirimine gore (konum/olcek/yon) ince ayar gerekebilir.

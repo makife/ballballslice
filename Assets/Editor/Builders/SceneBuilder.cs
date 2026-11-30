@@ -189,14 +189,15 @@ namespace BallBallSlice.Editor.Builders
         {
             const string path = PrefabsFolder + "/Player.prefab";
 
-            var root = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            root.name = "Player";
+            var root = new GameObject("Player");
             root.tag = "Player";
-            root.transform.localScale = new Vector3(0.8f, 1f, 0.8f);
-            root.GetComponent<Renderer>().sharedMaterial = CreateColorMaterial("Mat_Player", new Color(0.2f, 0.7f, 1f));
 
-            var capsuleCollider = root.GetComponent<CapsuleCollider>();
+            var capsuleCollider = root.AddComponent<CapsuleCollider>();
             capsuleCollider.isTrigger = true;
+            capsuleCollider.height = 2f;
+            capsuleCollider.radius = 0.4f;
+
+            BuildPlayerVisual(root.transform);
 
             root.AddComponent<PlayerController>();
             root.AddComponent<PlayerHealth>();
@@ -227,6 +228,77 @@ namespace BallBallSlice.Editor.Builders
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
             Object.DestroyImmediate(root);
             return prefab;
+        }
+
+        private const string PlayerCharacterFolder = "Assets/_Game/Art/Characters/Player";
+
+        // Kenney "Animated Characters Protagonists" modelini (CC0, bkz. ASSETS.md) kusanir;
+        // asset(ler) herhangi bir nedenle eksikse (orn. silinmis) build'i kirmamak icin eski
+        // prosedurel capsule'a geri duser.
+        private static void BuildPlayerVisual(Transform parent)
+        {
+            var modelAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerCharacterFolder + "/character-medium.fbx");
+            if (modelAsset == null)
+            {
+                var fallback = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                fallback.name = "PlayerVisual";
+                fallback.transform.SetParent(parent, false);
+                fallback.transform.localScale = new Vector3(0.8f, 1f, 0.8f);
+                fallback.GetComponent<Renderer>().sharedMaterial = CreateColorMaterial("Mat_Player", new Color(0.2f, 0.7f, 1f));
+                Object.DestroyImmediate(fallback.GetComponent<Collider>());
+                return;
+            }
+
+            var visual = (GameObject)PrefabUtility.InstantiatePrefab(modelAsset, parent);
+            visual.name = "PlayerVisual";
+            visual.transform.localPosition = new Vector3(0f, -1f, 0f);
+            visual.transform.localRotation = Quaternion.identity;
+
+            foreach (var col in visual.GetComponentsInChildren<Collider>())
+            {
+                Object.DestroyImmediate(col);
+            }
+
+            var skin = AssetDatabase.LoadAssetAtPath<Texture2D>(PlayerCharacterFolder + "/adventurer.png");
+            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var material = new Material(shader) { mainTexture = skin };
+
+            foreach (var renderer in visual.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                renderer.sharedMaterial = material;
+            }
+
+            foreach (var renderer in visual.GetComponentsInChildren<MeshRenderer>())
+            {
+                renderer.sharedMaterial = material;
+            }
+
+            var animation = visual.AddComponent<Animation>();
+            animation.playAutomatically = false;
+            AddClip(animation, "idle");
+            AddClip(animation, "run");
+            AddClip(animation, "shoot");
+            AddClip(animation, "death");
+            AddClip(animation, "punch");
+            animation.clip = animation.GetClip("idle");
+
+            var bridge = parent.gameObject.AddComponent<PlayerAnimatorBridge>();
+            var bridgeSo = new SerializedObject(bridge);
+            bridgeSo.FindProperty("characterAnimation").objectReferenceValue = animation;
+            bridgeSo.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void AddClip(Animation animation, string clipName)
+        {
+            var fbxPath = PlayerCharacterFolder + "/Animations/" + clipName + ".fbx";
+            foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(fbxPath))
+            {
+                if (asset is AnimationClip clip)
+                {
+                    animation.AddClip(clip, clipName);
+                    return;
+                }
+            }
         }
 
         private static GameObject BuildBallPrefab(GameObject coinPickupPrefab)
