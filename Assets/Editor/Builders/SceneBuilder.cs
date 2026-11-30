@@ -273,7 +273,14 @@ namespace BallBallSlice.Editor.Builders
                 renderer.sharedMaterial = material;
             }
 
-            var animation = visual.AddComponent<Animation>();
+            // Legacy animasyon tipi secili FBX'ler Unity tarafindan import aninda zaten bir
+            // Animation bileseni ile geliyor (bos olsa bile) - AddComponent cakisip null donuyordu.
+            var animation = visual.GetComponent<Animation>();
+            if (animation == null)
+            {
+                animation = visual.AddComponent<Animation>();
+            }
+
             animation.playAutomatically = false;
             AddClip(animation, "idle");
             AddClip(animation, "run");
