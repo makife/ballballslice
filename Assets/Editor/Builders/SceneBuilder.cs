@@ -1,6 +1,7 @@
 using System.IO;
 using BallBallSlice.Core;
 using BallBallSlice.Equipment;
+using BallBallSlice.Equipment.Weapons;
 using BallBallSlice.Gameplay;
 using BallBallSlice.Modes.Boss;
 using BallBallSlice.Modes.BouncingBalls;
@@ -25,6 +26,7 @@ namespace BallBallSlice.Editor.Builders
         private const string ScenesFolder = "Assets/_Game/Scenes";
         private const string PrefabsFolder = "Assets/_Game/Art/Prefabs";
         private const float HalfRangeX = 3.2f;
+        private const string TexturesFolder = "Assets/_Game/Art/Textures";
 
         private const string BootScenePath = ScenesFolder + "/Boot.unity";
         private const string MainMenuScenePath = ScenesFolder + "/MainMenu.unity";
@@ -89,6 +91,19 @@ namespace BallBallSlice.Editor.Builders
             }
 
             material.color = color;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        // Kenney Pattern Pack'teki (CC0, bkz. ASSETS.md) siyah-beyaz desenleri renk uzerine
+        // dokuyarak ("renkli sekiller + siyah zemin") flat/stilize bir gorunum veriyor - ayri bir
+        // shader/transparanlik kurulumu gerekmiyor, URP Lit zaten texture*color carpiyor.
+        private static Material CreateColorMaterial(string name, Color color, string texturePath, float tiling)
+        {
+            var material = CreateColorMaterial(name, color);
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
+            material.mainTexture = texture;
+            material.mainTextureScale = new Vector2(tiling, tiling);
             EditorUtility.SetDirty(material);
             return material;
         }
@@ -198,6 +213,7 @@ namespace BallBallSlice.Editor.Builders
             capsuleCollider.radius = 0.4f;
 
             BuildPlayerVisual(root.transform);
+            BuildWeaponHolder(root.transform);
 
             root.AddComponent<PlayerController>();
             root.AddComponent<PlayerHealth>();
@@ -319,13 +335,52 @@ namespace BallBallSlice.Editor.Builders
             return null;
         }
 
+        private const string WeaponsFolder = "Assets/_Game/Art/Weapons";
+
+        // Kenney Blaster Kit'ten (CC0, bkz. ASSETS.md) 6 silah turune birer model secildi; hepsi
+        // ayni "colormap" dokusunu paylasiyor (parcalar UV'de onceden renklendirilmis, materyale
+        // ayrica renk carpmaya gerek yok). Hangisinin gosterilecegi runtime'da (kusanilan silaha
+        // gore) WeaponVisual tarafindan secilir.
+        private static void BuildWeaponHolder(Transform parent)
+        {
+            var weaponMaterial = CreateColorMaterial("Mat_Weapons", Color.white, WeaponsFolder + "/colormap.png", 1f);
+
+            var holderGo = new GameObject("WeaponHold");
+            holderGo.transform.SetParent(parent, false);
+            holderGo.transform.localPosition = new Vector3(0.35f, 0.9f, 0.1f);
+
+            var weaponTypes = new[]
+            {
+                WeaponType.Classic, WeaponType.Shotgun, WeaponType.Boomerang,
+                WeaponType.Saw, WeaponType.Rocket, WeaponType.Laser
+            };
+            var weaponFiles = new[] { "blaster-a", "blaster-h", "blaster-o", "blaster-k", "blaster-b", "blaster-f" };
+
+            var visual = holderGo.AddComponent<WeaponVisual>();
+            var so = new SerializedObject(visual);
+            var entriesProp = so.FindProperty("entries");
+            entriesProp.arraySize = weaponTypes.Length;
+
+            for (var i = 0; i < weaponTypes.Length; i++)
+            {
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>(WeaponsFolder + "/" + weaponFiles[i] + ".fbx");
+                var element = entriesProp.GetArrayElementAtIndex(i);
+                element.FindPropertyRelative("type").enumValueIndex = (int)weaponTypes[i];
+                element.FindPropertyRelative("model").objectReferenceValue = model;
+            }
+
+            so.FindProperty("sharedMaterial").objectReferenceValue = weaponMaterial;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         private static GameObject BuildBallPrefab(GameObject coinPickupPrefab)
         {
             const string path = PrefabsFolder + "/BallTarget.prefab";
 
             var root = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             root.name = "BallTarget";
-            root.GetComponent<Renderer>().sharedMaterial = CreateColorMaterial("Mat_Ball", new Color(0.9f, 0.3f, 0.3f));
+            root.GetComponent<Renderer>().sharedMaterial = CreateColorMaterial(
+                "Mat_Ball", new Color(0.9f, 0.3f, 0.3f), TexturesFolder + "/ball_hex.png", 2f);
 
             var collider = root.GetComponent<SphereCollider>();
             collider.sharedMaterial = CreatePlayPhysicsMaterial();
@@ -351,7 +406,8 @@ namespace BallBallSlice.Editor.Builders
 
             var root = GameObject.CreatePrimitive(PrimitiveType.Cube);
             root.name = "FallingBlock";
-            root.GetComponent<Renderer>().sharedMaterial = CreateColorMaterial("Mat_Block", new Color(0.55f, 0.4f, 0.75f));
+            root.GetComponent<Renderer>().sharedMaterial = CreateColorMaterial(
+                "Mat_Block", new Color(0.55f, 0.4f, 0.75f), TexturesFolder + "/block_brick.png", 1f);
 
             var collider = root.GetComponent<BoxCollider>();
             collider.isTrigger = true;
@@ -374,7 +430,8 @@ namespace BallBallSlice.Editor.Builders
             var root = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             root.name = "SnakeSegment";
             root.transform.localScale = Vector3.one * 0.55f;
-            root.GetComponent<Renderer>().sharedMaterial = CreateColorMaterial("Mat_Snake", new Color(0.3f, 0.8f, 0.5f));
+            root.GetComponent<Renderer>().sharedMaterial = CreateColorMaterial(
+                "Mat_Snake", new Color(0.3f, 0.8f, 0.5f), TexturesFolder + "/snake_scale.png", 1f);
 
             var collider = root.GetComponent<SphereCollider>();
             collider.isTrigger = true;
@@ -527,7 +584,8 @@ namespace BallBallSlice.Editor.Builders
             groundGo.name = "Ground";
             groundGo.transform.position = new Vector3(0f, -1f, 2f);
             groundGo.transform.localScale = new Vector3(0.8f, 1f, 1.6f);
-            groundGo.GetComponent<Renderer>().sharedMaterial = CreateColorMaterial("Mat_Ground", new Color(0.3f, 0.75f, 0.35f));
+            groundGo.GetComponent<Renderer>().sharedMaterial = CreateColorMaterial(
+                "Mat_Ground", new Color(0.3f, 0.75f, 0.35f), TexturesFolder + "/ground_checker.png", 6f);
             groundGo.GetComponent<MeshCollider>().sharedMaterial = playMaterial;
 
             CreateWall("WallLeft", new Vector3(-(HalfRangeX + 0.4f), 3f, 2f), playMaterial);

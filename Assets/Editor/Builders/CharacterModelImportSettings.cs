@@ -4,21 +4,22 @@ using UnityEngine;
 
 namespace BallBallSlice.Editor.Builders
 {
-    // Kenney "Animated Characters Protagonists" paketindeki model + animasyon FBX'leri Mecanim
-    // Humanoid/Generic avatar eslestirmesi gerektirmeden (Blender/Avatar kurulumu olmadan) dogrudan
-    // kullanilabilsin diye hepsini Legacy animasyon tipine zorluyor; her animasyon-only FBX'in tek
-    // klibini, dosya adiyla (orn. "idle", "run") eslesecek sekilde yeniden adlandiriyor. Boylece
-    // PlayerAnimatorBridge klipleri sabit isimlerle Play()/CrossFade() ile cagirabiliyor.
-    // Bu dosya her zaman ayni sonucu verdigi icin (import ayarlari .meta'ya degil buraya bagli)
-    // M1'deki ".meta commit edilmiyor" kararina uyumlu (bkz. DECISIONS.md).
+    // Assets/_Game/Art altindaki TUM FBX model'ler (karakter + silahlar) icin ortak import
+    // ayarlari: materyal her zaman kodla (SceneBuilder) atandigi icin FBX'in kendi/eksik materyal
+    // referanslarindan pembe "missing material" cikmasin diye materialImportMode = None. Karakter
+    // paketindeki animasyon-only FBX'ler icin ayrica Legacy animasyon tipine zorlanip tek klibi
+    // dosya adiyla (orn. "idle") yeniden adlandiriliyor; animasyonsuz silah modelleri icin bu
+    // kisim no-op (klip yok). Bu dosya her zaman ayni sonucu verdigi icin (import ayarlari
+    // .meta'ya degil buraya bagli) M1'deki ".meta commit edilmiyor" kararina uyumlu (bkz.
+    // DECISIONS.md).
     public class CharacterModelImportSettings : AssetPostprocessor
     {
-        private const string CharactersFolder = "Assets/_Game/Art/Characters/";
+        private const string ArtFolder = "Assets/_Game/Art/";
 
         private void OnPreprocessModel()
         {
             var normalizedPath = assetPath.Replace('\\', '/');
-            if (!normalizedPath.Contains(CharactersFolder))
+            if (!normalizedPath.Contains(ArtFolder))
             {
                 return;
             }
