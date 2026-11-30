@@ -267,3 +267,17 @@ Bu dosya, prompt'ta "mantıklı varsayımlar yap ve DECISIONS.md'ye yaz" denen k
   (height=2, radius=0.4, merkez=0) birakildi, model `(0,-1,0)` yerel pozisyonunda (ayaklarin
   capsule'un altiyla hizalanmasi varsayimiyla) yerlestirildi. Top fizigindeki gibi, playtest
   geri bildirimine gore (konum/olcek/yon) ince ayar gerekebilir.
+- **Animasyon kablolamasi bu round'da iptal edildi (CI'da tespit edildi):** `PlayerAnimatorBridge`
+  + 5 ayri FBX'ten (`idle/run/shoot/death/punch`) klip cekip tek bir `Animation` bilesenine
+  `AddClip` ile eklemek, her klip icin `[Error] Source and Destination Types do not match`
+  logluyor (EditMode testleri bunu hata sayip SceneBuilderTests'i kirdi). Kok neden netlesmedi -
+  denenen ama isinin cozmedigi sey: `visual.AddComponent<Animation>()` zaten Legacy FBX'in
+  kendi otomatik eklenen Animation bilesenine carpisiyordu (bu kismi `GetComponent<Animation>() ??
+  AddComponent<Animation>()` ile duzelttik), ama `AddClip` hatasi bundan sonra da surdu. Olasi
+  sebep: ayri FBX dosyalarinin transform hiyerarsi/isimlendirmesi (model dosyasindaki ile
+  animasyon-only dosyalardaki root/iskelet adlari) birebir eslesmiyor olabilir. **Su an icin
+  karakter animasyonsuz (statik bind pose) duruyor** - `BuildPlayerVisual` sadece modeli
+  kusanip skin materyalini atiyor, `PlayerAnimatorBridge`'i hic eklemiyor. Dosyalar
+  (`CharacterModelImportSettings.cs`, `PlayerAnimatorBridge.cs`, 5 animasyon FBX'i) repoda duruyor;
+  ileride tekrar denenecekse once Unity'nin Inspector'inda (gercek Editor erisimiyle) iki FBX'in
+  hiyerarsisini karsilastirmak ya da Mecanim Generic + Avatar Mask yaklasimina gecmek denenebilir.

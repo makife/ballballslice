@@ -19,6 +19,9 @@ kullanıldığını listeler (bkz. PROMPT §9). `raw_assets/` içindeki indirile
 - **Eksik:** Diğer 4 skin (criminal, cyborg, skater erkek/kadın) ve "jump" animasyonu indirilen
   pakette mevcut ama henüz entegre edilmedi; kuşanma/karakter seçim ekranı ileride bunları
   kullanabilir.
+- **Animasyonlar henüz bağlı değil:** `Animations/{idle,run,shoot,death,punch}.fbx` repoda duruyor
+  ama karakter şu an statik (bind pose) duruyor — `Animation.AddClip` sırasında çözülemeyen bir
+  hata alındı, bkz. DECISIONS.md.
 
 ## UI
 

@@ -273,39 +273,10 @@ namespace BallBallSlice.Editor.Builders
                 renderer.sharedMaterial = material;
             }
 
-            // Legacy animasyon tipi secili FBX'ler Unity tarafindan import aninda zaten bir
-            // Animation bileseni ile geliyor (bos olsa bile) - AddComponent cakisip null donuyordu.
-            var animation = visual.GetComponent<Animation>();
-            if (animation == null)
-            {
-                animation = visual.AddComponent<Animation>();
-            }
-
-            animation.playAutomatically = false;
-            AddClip(animation, "idle");
-            AddClip(animation, "run");
-            AddClip(animation, "shoot");
-            AddClip(animation, "death");
-            AddClip(animation, "punch");
-            animation.clip = animation.GetClip("idle");
-
-            var bridge = parent.gameObject.AddComponent<PlayerAnimatorBridge>();
-            var bridgeSo = new SerializedObject(bridge);
-            bridgeSo.FindProperty("characterAnimation").objectReferenceValue = animation;
-            bridgeSo.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        private static void AddClip(Animation animation, string clipName)
-        {
-            var fbxPath = PlayerCharacterFolder + "/Animations/" + clipName + ".fbx";
-            foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(fbxPath))
-            {
-                if (asset is AnimationClip clip)
-                {
-                    animation.AddClip(clip, clipName);
-                    return;
-                }
-            }
+            // NOT: Ayri FBX'lerden Legacy AnimationClip'leri tek bir Animation bilesenine
+            // AddClip ile eklemek "Source and Destination Types do not match" hatasi veriyor
+            // (sebebi netlesmedi, bkz. DECISIONS.md) - bu yuzden bu round'da sadece statik model
+            // kullaniliyor; animasyon kablolamasi (PlayerAnimatorBridge) ayri bir geciste ele alinacak.
         }
 
         private static GameObject BuildBallPrefab(GameObject coinPickupPrefab)
