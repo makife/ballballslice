@@ -291,44 +291,32 @@ namespace BallBallSlice.Editor.Builders
                 renderer.sharedMaterials = slots;
             }
 
-            var animation = visual.GetComponent<Animation>();
-            if (animation == null)
+            // NOT: Ayri FBX'lerden klipleri tek bir Animation bilesenine Animation.AddClip ile
+            // eklemek "Source and Destination Types do not match" hatasi veriyordu (muhtemelen
+            // model ile animasyon-only FBX'lerin transform hiyerarsisi tam eslesmiyor, bkz.
+            // DECISIONS.md) - bu yuzden runtime Animation component yerine, idle klibinin ilk
+            // karesini AnimationClip.SampleAnimation ile DOGRUDAN pozlara uyguluyoruz: calisirsa
+            // en azindan T-pose yerine duzgun duran statik bir poz elde ediyoruz, calismazsa (hic
+            // kemik eslesmezse) sessizce hicbir sey degismiyor (hata firlatmiyor).
+            var idleClip = LoadClip("idle");
+            if (idleClip != null)
             {
-                animation = visual.AddComponent<Animation>();
+                idleClip.SampleAnimation(visual, 0f);
             }
-
-            animation.playAutomatically = false;
-            AddClip(animation, "idle");
-            AddClip(animation, "run");
-            AddClip(animation, "shoot");
-            AddClip(animation, "death");
-            AddClip(animation, "punch");
-            animation.clip = animation.GetClip("idle");
-
-            var bridge = parent.gameObject.AddComponent<PlayerAnimatorBridge>();
-            var bridgeSo = new SerializedObject(bridge);
-            bridgeSo.FindProperty("characterAnimation").objectReferenceValue = animation;
-            bridgeSo.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void AddClip(Animation animation, string clipName)
+        private static AnimationClip LoadClip(string clipName)
         {
             var fbxPath = PlayerCharacterFolder + "/Animations/" + clipName + ".fbx";
             foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(fbxPath))
             {
                 if (asset is AnimationClip clip)
                 {
-                    // Bazi Unity surumlerinde AssetDatabase'den cekilen klip "legacy" olarak
-                    // isaretlenmemis gorunebiliyor (Animation.AddClip bunu reddediyordu, "Source
-                    // and Destination Types do not match" hatasi veriyordu) - acikca zorluyoruz.
-                    clip.legacy = true;
-                    animation.AddClip(clip, clipName);
-                    Debug.Log($"BuildPlayerVisual: '{clipName}' klibi eklendi (legacy={clip.legacy}, length={clip.length})");
-                    return;
+                    return clip;
                 }
             }
 
-            Debug.LogWarning($"BuildPlayerVisual: '{clipName}' icin AnimationClip bulunamadi ({fbxPath})");
+            return null;
         }
 
         private static GameObject BuildBallPrefab(GameObject coinPickupPrefab)
