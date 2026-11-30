@@ -263,20 +263,72 @@ namespace BallBallSlice.Editor.Builders
             var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             var material = new Material(shader) { mainTexture = skin };
 
-            foreach (var renderer in visual.GetComponentsInChildren<SkinnedMeshRenderer>())
+            var skinnedRenderers = visual.GetComponentsInChildren<SkinnedMeshRenderer>();
+            var meshRenderers = visual.GetComponentsInChildren<MeshRenderer>();
+            Debug.Log($"BuildPlayerVisual: skin={(skin != null)} skinnedRenderers={skinnedRenderers.Length} meshRenderers={meshRenderers.Length}");
+
+            // Submesh sayisi kadar slot olabilir (hepsi bos kalirsa Unity pembe "missing material"
+            // gosteriyordu) - tek bir sharedMaterial yerine TUM slotlari ayni materyalle dolduruyoruz.
+            foreach (var renderer in skinnedRenderers)
             {
-                renderer.sharedMaterial = material;
+                var slots = new Material[Mathf.Max(1, renderer.sharedMaterials.Length)];
+                for (var i = 0; i < slots.Length; i++)
+                {
+                    slots[i] = material;
+                }
+
+                renderer.sharedMaterials = slots;
             }
 
-            foreach (var renderer in visual.GetComponentsInChildren<MeshRenderer>())
+            foreach (var renderer in meshRenderers)
             {
-                renderer.sharedMaterial = material;
+                var slots = new Material[Mathf.Max(1, renderer.sharedMaterials.Length)];
+                for (var i = 0; i < slots.Length; i++)
+                {
+                    slots[i] = material;
+                }
+
+                renderer.sharedMaterials = slots;
             }
 
-            // NOT: Ayri FBX'lerden Legacy AnimationClip'leri tek bir Animation bilesenine
-            // AddClip ile eklemek "Source and Destination Types do not match" hatasi veriyor
-            // (sebebi netlesmedi, bkz. DECISIONS.md) - bu yuzden bu round'da sadece statik model
-            // kullaniliyor; animasyon kablolamasi (PlayerAnimatorBridge) ayri bir geciste ele alinacak.
+            var animation = visual.GetComponent<Animation>();
+            if (animation == null)
+            {
+                animation = visual.AddComponent<Animation>();
+            }
+
+            animation.playAutomatically = false;
+            AddClip(animation, "idle");
+            AddClip(animation, "run");
+            AddClip(animation, "shoot");
+            AddClip(animation, "death");
+            AddClip(animation, "punch");
+            animation.clip = animation.GetClip("idle");
+
+            var bridge = parent.gameObject.AddComponent<PlayerAnimatorBridge>();
+            var bridgeSo = new SerializedObject(bridge);
+            bridgeSo.FindProperty("characterAnimation").objectReferenceValue = animation;
+            bridgeSo.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void AddClip(Animation animation, string clipName)
+        {
+            var fbxPath = PlayerCharacterFolder + "/Animations/" + clipName + ".fbx";
+            foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(fbxPath))
+            {
+                if (asset is AnimationClip clip)
+                {
+                    // Bazi Unity surumlerinde AssetDatabase'den cekilen klip "legacy" olarak
+                    // isaretlenmemis gorunebiliyor (Animation.AddClip bunu reddediyordu, "Source
+                    // and Destination Types do not match" hatasi veriyordu) - acikca zorluyoruz.
+                    clip.legacy = true;
+                    animation.AddClip(clip, clipName);
+                    Debug.Log($"BuildPlayerVisual: '{clipName}' klibi eklendi (legacy={clip.legacy}, length={clip.length})");
+                    return;
+                }
+            }
+
+            Debug.LogWarning($"BuildPlayerVisual: '{clipName}' icin AnimationClip bulunamadi ({fbxPath})");
         }
 
         private static GameObject BuildBallPrefab(GameObject coinPickupPrefab)
