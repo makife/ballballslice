@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 8,
   "totalHp": { "base": 60, "exponent": 1.45, "bossMultiplier": 3.0, "miniBossMultiplier": 1.8 },
   "bouncingBalls": {
     "countBase": 2,
@@ -10,12 +10,12 @@
     "maxSplitGenerationsLarge": 4,
     "minHpToSplit": 8,
     "splitHpFraction": 0.5,
-    "horizontalSpeedMin": 1.2,
-    "horizontalSpeedMax": 2.0,
-    "bounceHeightMin": 1.5,
-    "bounceHeightMax": 3.0,
+    "horizontalSpeedMin": 0.7,
+    "horizontalSpeedMax": 1.1,
+    "bounceHeightMin": 1.0,
+    "bounceHeightMax": 1.8,
     "speedPerLevel": 0.015,
-    "speedLevelCap": 1.6
+    "speedLevelCap": 1.3
   },
   "fallingBlocks": {
     "countBase": 10,

@@ -86,19 +86,20 @@ namespace BallBallSlice.Modes.BouncingBalls
 
             if (Mathf.Abs(normal.y) >= Mathf.Abs(normal.x))
             {
-                // Bu oyunda tek yatay yuzey yerdir (tavan yok); her zaman yukari zipla.
-                // Yukseklik tam korunuyor (enerji kaybi yok) - sadece yatay hiza kucuk bir
-                // rastgelelik ekliyoruz, aksi halde yatay hareket de tam periyodik olup topun
-                // surekli ayni capraz yolu izlemesine (robotik, "donguye sikismis" gorunume) sebep
-                // oluyordu.
-                velocity.y = Mathf.Abs(velocity.y);
-                velocity.x *= Random.Range(0.88f, 1.12f);
+                // Bu oyunda tek yatay yuzey yerdir (tavan yok); her zaman yukari zipla. Yukseklige
+                // kucuk bir rastgelelik (her zipla ayni tam yukseklige cikmasin), yatay hiza ise
+                // (hem buyukluk hem -nadiren- yon degisimiyle) daha belirgin bir rastgelelik
+                // ekliyoruz; aksi halde top iki duvar arasinda hep ayni yayi/noktalari izleyip
+                // "donguye sikismis" gibi gorunuyordu (oyuncu geri bildirimi).
+                velocity.y = Mathf.Abs(velocity.y) * Random.Range(0.92f, 1.08f);
+                var directionFlip = Random.value < 0.3f ? -1f : 1f;
+                velocity.x *= directionFlip * Random.Range(0.55f, 1.45f);
             }
             else
             {
                 // Duvarlar sadece sol/sagda sabit konumda; merkeze dogru yansitmak icin normal'in
                 // isaretine degil, topun kendi X konumuna gore yone bakiyoruz.
-                velocity.x = Mathf.Abs(velocity.x) * -Mathf.Sign(transform.position.x) * Random.Range(0.88f, 1.12f);
+                velocity.x = Mathf.Abs(velocity.x) * -Mathf.Sign(transform.position.x) * Random.Range(0.7f, 1.3f);
             }
 
             // Rastgelelik zamanla asiri yavaslama/hizlanmaya savrulmasin diye, topun kendi
