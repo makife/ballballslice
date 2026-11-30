@@ -1,3 +1,4 @@
+using BallBallSlice.Equipment;
 using UnityEngine;
 
 namespace BallBallSlice.Player
@@ -23,7 +24,7 @@ namespace BallBallSlice.Player
             HandleInput();
 
             var position = transform.position;
-            var t = 1f - Mathf.Exp(-followSharpness * Time.deltaTime);
+            var t = 1f - Mathf.Exp(-followSharpness * PlayerStats.MoveSpeedMultiplier * Time.deltaTime);
             position.x = Mathf.Lerp(position.x, _targetX, t);
             transform.position = position;
         }

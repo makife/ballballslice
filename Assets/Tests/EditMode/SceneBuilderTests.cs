@@ -7,11 +7,11 @@ namespace BallBallSlice.Tests.EditMode
     public class SceneBuilderTests
     {
         [Test]
-        public void BuildAllScenes_RegistersThreeScenesInBuildSettings()
+        public void BuildAllScenes_RegistersFourScenesInBuildSettings()
         {
             SceneBuilder.BuildAllScenes();
 
-            Assert.AreEqual(3, EditorBuildSettings.scenes.Length);
+            Assert.AreEqual(4, EditorBuildSettings.scenes.Length);
         }
 
         [Test]

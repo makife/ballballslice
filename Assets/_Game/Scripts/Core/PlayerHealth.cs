@@ -1,4 +1,5 @@
 using System;
+using BallBallSlice.Equipment;
 using BallBallSlice.Gameplay;
 using BallBallSlice.Modes.Boss;
 using BallBallSlice.Modes.BouncingBalls;
@@ -28,7 +29,7 @@ namespace BallBallSlice.Core
             var cfg = BallBallSlice.Data.BalanceConfig.Data.player;
             startingLives = cfg.startingLives > 0 ? cfg.startingLives : startingLives;
             invincibilityDuration = cfg.invincibilityDuration;
-            _lives = startingLives;
+            _lives = startingLives + PlayerStats.BonusLives;
         }
 
         private void OnDestroy()

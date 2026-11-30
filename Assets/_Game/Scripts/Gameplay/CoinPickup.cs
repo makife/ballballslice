@@ -1,4 +1,5 @@
 using BallBallSlice.Core;
+using BallBallSlice.Equipment;
 using UnityEngine;
 
 namespace BallBallSlice.Gameplay
@@ -27,7 +28,8 @@ namespace BallBallSlice.Gameplay
 
             var toPlayer = _player.position - transform.position;
             var magnetActive = PlayerPowerUps.Instance != null && PlayerPowerUps.Instance.MagnetActive;
-            var radius = magnetActive ? baseMagnetRadius * 4f : baseMagnetRadius;
+            var droneBonus = PlayerStats.IsDroneEquipped(DroneType.Coin) ? 1.5f : 0f;
+            var radius = (magnetActive ? baseMagnetRadius * 4f : baseMagnetRadius) + PlayerStats.MagnetRangeBonus + droneBonus;
 
             if (toPlayer.magnitude <= radius)
             {

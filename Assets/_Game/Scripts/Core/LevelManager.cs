@@ -1,4 +1,5 @@
 using System.Collections;
+using BallBallSlice.Equipment;
 using BallBallSlice.Modes.Boss;
 using BallBallSlice.Modes.BouncingBalls;
 using BallBallSlice.Modes.FallingBlocks;
@@ -141,6 +142,7 @@ namespace BallBallSlice.Core
         private void CompleteLevel()
         {
             State = GameState.LevelComplete;
+            PlayerInventory.GrantFragmentsForLevelCompletion(CurrentLevel);
             CurrentLevel++;
             PlayerPrefs.SetInt(LevelPrefKey, CurrentLevel);
 

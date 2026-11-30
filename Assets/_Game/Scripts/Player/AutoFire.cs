@@ -1,4 +1,6 @@
 using BallBallSlice.Data;
+using BallBallSlice.Equipment;
+using BallBallSlice.Equipment.Weapons;
 using BallBallSlice.Gameplay;
 using UnityEngine;
 
@@ -11,21 +13,36 @@ namespace BallBallSlice.Player
         [SerializeField] private float fireRate = 4f;
         [SerializeField] private float bulletSpeed = 14f;
 
-        private int _damage;
+        private const float CritDamageMultiplier = 2f;
+
+        private int _baseDamage;
         private float _cooldown;
+        private LaserBeam _laserBeam;
 
         private void Awake()
         {
             var cfg = BalanceConfig.Data.player;
             fireRate = cfg.fireRate;
             bulletSpeed = cfg.bulletSpeed;
-            _damage = cfg.bulletDamage;
+            _baseDamage = cfg.bulletDamage;
+
+            var laserGo = new GameObject("LaserBeam");
+            laserGo.transform.SetParent(transform, false);
+            _laserBeam = laserGo.AddComponent<LaserBeam>();
         }
 
         private void Update()
         {
-            var fastShot = PlayerPowerUps.Instance != null && PlayerPowerUps.Instance.FastShotActive;
-            var effectiveRate = fastShot ? fireRate * 2f : fireRate;
+            var weaponType = CurrentWeaponType();
+
+            if (weaponType == WeaponType.Laser)
+            {
+                _laserBeam.SetActiveState(true);
+                _laserBeam.Configure(firePoint != null ? firePoint : transform, EffectiveDamage(), EffectiveFireRate());
+                return;
+            }
+
+            _laserBeam.SetActiveState(false);
 
             _cooldown -= Time.deltaTime;
             if (_cooldown > 0f)
@@ -33,35 +50,48 @@ namespace BallBallSlice.Player
                 return;
             }
 
-            Fire();
-            _cooldown = 1f / effectiveRate;
+            Fire(weaponType);
+            _cooldown = 1f / EffectiveFireRate();
         }
 
-        private void Fire()
+        private static WeaponType CurrentWeaponType()
+        {
+            var equippedId = EquippedLoadout.GetEquipped(EquipmentSlot.Weapon);
+            var item = equippedId != null ? ItemsConfig.GetById(equippedId) : null;
+            return item != null ? item.WeaponType : WeaponType.Classic;
+        }
+
+        private int EffectiveDamage()
+        {
+            var damage = _baseDamage + PlayerStats.DamageBonus;
+            var isCrit = Random.value < PlayerStats.CritChance;
+            return isCrit ? Mathf.RoundToInt(damage * CritDamageMultiplier) : damage;
+        }
+
+        private float EffectiveFireRate()
+        {
+            var fastShot = PlayerPowerUps.Instance != null && PlayerPowerUps.Instance.FastShotActive;
+            var rate = fireRate * PlayerStats.FireRateMultiplier;
+            return fastShot ? rate * 2f : rate;
+        }
+
+        private void Fire(WeaponType weaponType)
         {
             if (bulletPrefab == null)
             {
                 return;
             }
 
-            var spawnPoint = firePoint != null ? firePoint.position : transform.position;
             var doubleShot = PlayerPowerUps.Instance != null && PlayerPowerUps.Instance.DoubleShotActive;
+            var extraBullets = PlayerStats.ExtraBulletCount + (doubleShot ? 1 : 0);
+            var damage = EffectiveDamage();
+            var spawnPoint = firePoint != null ? firePoint.position : transform.position;
 
-            if (doubleShot)
+            foreach (var shot in WeaponFiring.BuildShots(weaponType, extraBullets))
             {
-                FireBullet(spawnPoint + Vector3.right * 0.25f);
-                FireBullet(spawnPoint + Vector3.left * 0.25f);
+                var bullet = Instantiate(bulletPrefab, spawnPoint + Vector3.right * shot.SpawnOffsetX, Quaternion.identity);
+                bullet.Launch(shot.Direction.normalized * bulletSpeed, damage, shot.Piercing, shot.ExplosionRadius, shot.ReverseAfterDistance);
             }
-            else
-            {
-                FireBullet(spawnPoint);
-            }
-        }
-
-        private void FireBullet(Vector3 position)
-        {
-            var bullet = Instantiate(bulletPrefab, position, Quaternion.identity);
-            bullet.Launch(Vector3.up * bulletSpeed, _damage);
         }
     }
 }

@@ -1,19 +1,11 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace BallBallSlice.UI
 {
-    // M1 iskeleti: gerçek ana menü ekranı M5/M6'da UITheme ile gelecek.
+    // M1/M5 iskeleti: gercek ana menu ekrani (ust bar, sekmeler, PROMPT S6.1) M6'da UITheme ile
+    // gelecek. Su an sadece Game ve Character sahnelerine gecis icin iki SceneLoadButton barindiriyor
+    // (bkz. SceneBuilder.BuildMainMenuScene).
     public class MainMenuStub : MonoBehaviour
     {
-        [SerializeField] private KeyCode playKey = KeyCode.Space;
-
-        private void Update()
-        {
-            if (Input.GetKeyDown(playKey) || Input.GetMouseButtonDown(0))
-            {
-                SceneManager.LoadScene("Game");
-            }
-        }
     }
 }

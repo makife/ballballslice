@@ -178,3 +178,49 @@ Bu dosya, prompt'ta "mantıklı varsayımlar yap ve DECISIONS.md'ye yaz" denen k
   yatay hıza küçük bir rastgelelik (`Random.Range(0.88f, 1.12f)`) ekleniyor; bu da yörüngeyi kırıp
   hareketi doğallaştırıyor. Savrulmayı önlemek için yatay hız, topun kendi fırlatma hızının
   %50-%150 aralığında clamp'leniyor.
+
+## M5 - Karakter ve kusanma sistemi
+
+- Ulti, kusanma slotu degil, basit bir secim. PROMPT S5'teki slot listesi (Silah/Sapka/Mont/
+  Pantolon/Ayakkabi/Aksesuar/Drone) Ulti'yi icermiyor; UltimateController.SelectedUltimate
+  PlayerPrefs'te tutulan tek bir enum secimi (varsayilan Dev Lazer). Secim ekrani henuz yok (M6
+  meta fazinda bir ayarlar/secim UI'i eklenebilir); simdilik sabit varsayilanla calisiyor.
+- JsonUtility enum alanlarini guvenilir parse etmiyor (Unity surumune gore davranisi belgesiz/
+  degisken), bu yuzden items.json'daki tum enum alanlari (slot/rarity/weaponType/droneType/stat)
+  string olarak tutulup ItemsConfig.ParseEnum icinde Enum.TryParse ile elle cevriliyor
+  (balance.json'daki sayisal alanlarda bu sorun yok).
+- Parca/coin yukseltme formulu (ItemUpgradeMath), S4'teki cost(n) = 20 * 1.15^n formulunun
+  item'lara genellenmesi: CoinCostForLevel = baseCoinCost * 1.15^(level-1) * rarityMultiplier,
+  FragmentsNeededForLevel = baseFragmentsPerLevel + (level-1)*2. Rarity carpani (Common=1,
+  Rare=1.5, Epic=2.25, Legendary=3.375) kendi varsayimim; gercek ekonomi dengesi playtest/M6'da
+  ince ayarlanacak.
+- Parca kazanimi icin gercek kaynak (buz kutusu/sandik) henuz yok (sandik sistemi M6'da geliyor,
+  S6.2). Bunun yerine PlayerInventory.GrantFragmentsForLevelCompletion her seviye bitisinde,
+  seviye numarasina gore deterministik rastgele secilmis bir item'a sabit 2 parca veriyor -
+  sistemin test edilebilir/ilerletilebilir olmasi icin gecici bir kopru, M6'da gercek ekonomiyle
+  degisecek.
+- Double Shot power-up'i artik PlayerStats.ExtraBulletCount'a +1 olarak katiliyor (onceki ayri
+  "iki mermi yan yana" ozel kod yolu kaldirildi): silah turune gore paralel/yelpaze atisla tutarli
+  sekilde birlesiyor, orn. Pompali + Cift Atis aktifken yelpazeye bir pellet daha ekleniyor.
+- Kritik hasar carpani sabit 2x (AutoFire.CritDamageMultiplier), item stat'larindan gelen
+  CritChance ile carpisip roll ediliyor; ayri bir "kritik hasar" stat'i PROMPT'ta yok, bu yuzden
+  eklenmedi.
+- Lazer silahi mermi dogurmuyor; LaserBeam periyodik (1/fireRate saniyede bir) sabit damage
+  uyguluyor, boylece DPS formulu (damage x fireRate) diger silahlarla ayni kaliyor ve denge
+  sistemiyle (S4) tutarli oluyor.
+- Drone'larin "aktif yetenegi" ile pasif stat bonusu ayri: her drone item'i PlayerStats uzerinden
+  genel bir stat bonusu da verir (orn. Silahli Drone -> Damage), ama kendine ozgu davranisi
+  (DroneController) bundan bagimsiz: Silahli = ikinci bir otomatik namlu, Kalkan = periyodik
+  (10sn'de bir) Shield power-up'ini tetikler, Para = CoinPickup'ta sabit +1.5m miknatis menzili
+  (PlayerStats.IsDroneEquipped).
+- Karakter ekranindaki 3D onizleme ve item kartlari hala prosedurel/primitive (capsule/sphere/cube,
+  rarity'ye gore renklendirilmis) - gercek CC0 karakter/giysi/silah asset taramasi (Quaternius vb.,
+  S9) bu milestone'da da yapilmadi. MISSING_ASSETS.md'ye not edildi; M1-M4'teki ayni gerekceyle
+  (asset fazi ayri bir gecis olarak planlaniyor) ertelendi.
+- Stat paneli "onceki degere gore fark" gosterimi, ekrani her actiginizdaki ilk degere gore degil,
+  son kusan/yukselt eyleminden onceki degere gore: CharacterScreenController her eylemden sonra
+  yeni bir StatsSnapshot alip bir onceki ile karsilastiriyor; zamanli bir "2 saniye sonra kaybol"
+  efekti yok, bir sonraki eyleme kadar ekranda kaliyor (basitlik icin).
+- Ana menu artik "bosluga dokun" degil, iki buton (BATTLE/KARAKTER). Gercek ana ekran (ust bar,
+  para birimleri, gorevler, PROMPT S6.1) hala M6'da UITheme ile gelecek; bu sadece Karakter
+  ekranina gidebilmek icin gereken minimum navigasyon.

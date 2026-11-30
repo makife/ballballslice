@@ -1,4 +1,5 @@
 using BallBallSlice.Core;
+using BallBallSlice.Equipment;
 using BallBallSlice.Gameplay;
 using UnityEngine;
 
@@ -10,8 +11,20 @@ namespace BallBallSlice.Player
         [SerializeField] private int damage = 8;
 
         private Vector3 _velocity;
+        private bool _weaponPiercing;
+        private float _explosionRadius;
+        private float _reverseAfterDistance;
+        private Vector3 _startPosition;
+        private bool _reversed;
 
         public void Launch(Vector3 velocity, int damageOverride = -1)
+        {
+            Launch(velocity, damageOverride, false, 0f, 0f);
+        }
+
+        // Testere (piercing), Roket (alan hasari) ve Bumerang (reverseAfterDistance'ta dusey hizi
+        // aynalar) gibi silaha ozgu mermi davranislari icin (bkz. WeaponFiring).
+        public void Launch(Vector3 velocity, int damageOverride, bool piercing, float explosionRadius, float reverseAfterDistance)
         {
             _velocity = velocity;
             if (damageOverride > 0)
@@ -19,11 +32,23 @@ namespace BallBallSlice.Player
                 damage = damageOverride;
             }
 
+            _weaponPiercing = piercing;
+            _explosionRadius = explosionRadius;
+            _reverseAfterDistance = reverseAfterDistance;
+            _startPosition = transform.position;
+
             Destroy(gameObject, lifetime);
         }
 
         private void Update()
         {
+            if (!_reversed && _reverseAfterDistance > 0f
+                && Vector3.Distance(_startPosition, transform.position) >= _reverseAfterDistance)
+            {
+                _velocity.y = -_velocity.y;
+                _reversed = true;
+            }
+
             transform.position += _velocity * Time.deltaTime;
         }
 
@@ -36,11 +61,32 @@ namespace BallBallSlice.Player
             }
 
             target.TakeDamage(damage);
+            UltimateController.Instance?.AddCharge(damage);
 
-            var piercing = PlayerPowerUps.Instance != null && PlayerPowerUps.Instance.PiercingActive;
+            if (_explosionRadius > 0f)
+            {
+                Explode(other);
+            }
+
+            var piercing = _weaponPiercing || (PlayerPowerUps.Instance != null && PlayerPowerUps.Instance.PiercingActive);
             if (!piercing)
             {
                 Destroy(gameObject);
+            }
+        }
+
+        private void Explode(Collider primaryTarget)
+        {
+            var hits = Physics.OverlapSphere(transform.position, _explosionRadius);
+            foreach (var hit in hits)
+            {
+                if (hit == primaryTarget)
+                {
+                    continue;
+                }
+
+                var splashTarget = hit.GetComponent<IDamageable>();
+                splashTarget?.TakeDamage(damage);
             }
         }
     }

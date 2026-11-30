@@ -1,5 +1,6 @@
 using System.IO;
 using BallBallSlice.Core;
+using BallBallSlice.Equipment;
 using BallBallSlice.Gameplay;
 using BallBallSlice.Modes.Boss;
 using BallBallSlice.Modes.BouncingBalls;
@@ -28,6 +29,7 @@ namespace BallBallSlice.Editor.Builders
         private const string BootScenePath = ScenesFolder + "/Boot.unity";
         private const string MainMenuScenePath = ScenesFolder + "/MainMenu.unity";
         private const string GameScenePath = ScenesFolder + "/Game.unity";
+        private const string CharacterScenePath = ScenesFolder + "/Character.unity";
 
         [MenuItem("BallBallSlice/Build All Scenes")]
         public static void BuildAllScenes()
@@ -56,12 +58,14 @@ namespace BallBallSlice.Editor.Builders
                 bossProjectilePrefab,
                 coinPickupPrefab,
                 powerUpPickupPrefab);
+            BuildCharacterScene();
 
             EditorBuildSettings.scenes = new[]
             {
                 new EditorBuildSettingsScene(BootScenePath, true),
                 new EditorBuildSettingsScene(MainMenuScenePath, true),
-                new EditorBuildSettingsScene(GameScenePath, true)
+                new EditorBuildSettingsScene(GameScenePath, true),
+                new EditorBuildSettingsScene(CharacterScenePath, true)
             };
 
             AssetDatabase.SaveAssets();
@@ -208,6 +212,18 @@ namespace BallBallSlice.Editor.Builders
             so.FindProperty("firePoint").objectReferenceValue = firePoint;
             so.ApplyModifiedPropertiesWithoutUndo();
 
+            var ulti = root.AddComponent<UltimateController>();
+            var ultiSo = new SerializedObject(ulti);
+            ultiSo.FindProperty("bulletPrefab").objectReferenceValue = bulletPrefab.GetComponent<Bullet>();
+            ultiSo.FindProperty("firePoint").objectReferenceValue = firePoint;
+            ultiSo.FindProperty("halfRangeX").floatValue = HalfRangeX;
+            ultiSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var drone = root.AddComponent<DroneController>();
+            var droneSo = new SerializedObject(drone);
+            droneSo.FindProperty("bulletPrefab").objectReferenceValue = bulletPrefab.GetComponent<Bullet>();
+            droneSo.ApplyModifiedPropertiesWithoutUndo();
+
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
             Object.DestroyImmediate(root);
             return prefab;
@@ -344,7 +360,53 @@ namespace BallBallSlice.Editor.Builders
             var menuGo = new GameObject("MainMenuStub");
             menuGo.AddComponent<MainMenuStub>();
 
+            var canvasGo = new GameObject("MenuCanvas");
+            var canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1080f, 2400f);
+            canvasGo.AddComponent<GraphicRaycaster>();
+
+            CreateUiText(canvasGo.transform, "TitleText", new Vector2(0.5f, 0.75f), Vector2.zero, 90, TextAnchor.MiddleCenter).text = "BALL BALL SLICE";
+
+            BuildMenuButton(canvasGo.transform, "BATTLE", new Vector2(0f, -120f), new Color(0.2f, 0.75f, 0.35f), GameScenePath);
+            BuildMenuButton(canvasGo.transform, "KARAKTER", new Vector2(0f, -320f), new Color(0.3f, 0.5f, 0.85f), CharacterScenePath);
+
+            var eventSystemGo = new GameObject("EventSystem");
+            eventSystemGo.AddComponent<EventSystem>();
+            eventSystemGo.AddComponent<StandaloneInputModule>();
+
             EditorSceneManager.SaveScene(scene, MainMenuScenePath);
+        }
+
+        private static void BuildMenuButton(Transform canvasTransform, string label, Vector2 anchoredPosition, Color color, string targetScenePath)
+        {
+            var buttonGo = new GameObject(label + "Button");
+            buttonGo.transform.SetParent(canvasTransform, false);
+            var rect = buttonGo.AddComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = anchoredPosition;
+            rect.sizeDelta = new Vector2(420f, 140f);
+
+            var image = buttonGo.AddComponent<Image>();
+            image.color = color;
+            var button = buttonGo.AddComponent<Button>();
+
+            var text = CreateUiText(buttonGo.transform, "Text", Vector2.zero, Vector2.zero, 44, TextAnchor.MiddleCenter);
+            var textRect = text.GetComponent<RectTransform>();
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = Vector2.zero;
+            textRect.offsetMax = Vector2.zero;
+            text.text = label;
+
+            var loader = buttonGo.AddComponent<SceneLoadButton>();
+            var so = new SerializedObject(loader);
+            so.FindProperty("button").objectReferenceValue = button;
+            so.FindProperty("sceneName").stringValue = Path.GetFileNameWithoutExtension(targetScenePath);
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void BuildGameScene(
@@ -442,6 +504,133 @@ namespace BallBallSlice.Editor.Builders
             EditorSceneManager.SaveScene(scene, GameScenePath);
         }
 
+        private static void BuildCharacterScene()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            var cameraGo = CreateCamera(new Color(0.1f, 0.12f, 0.2f));
+            cameraGo.transform.position = new Vector3(0f, 0.2f, -5f);
+
+            var lightGo = new GameObject("DirectionalLight");
+            var light = lightGo.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.intensity = 1.1f;
+            lightGo.transform.rotation = Quaternion.Euler(45f, -30f, 0f);
+
+            var previewAnchor = new GameObject("PreviewAnchor").transform;
+            previewAnchor.position = new Vector3(0f, 0.3f, 0f);
+
+            var coinWalletGo = new GameObject("CoinWallet");
+            coinWalletGo.AddComponent<CoinWallet>();
+
+            var canvasGo = new GameObject("CharacterCanvas");
+            var canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1080f, 2400f);
+            canvasGo.AddComponent<GraphicRaycaster>();
+
+            BuildMenuButton(canvasGo.transform, "GERI", new Vector2(-370f, 1120f), new Color(0.5f, 0.2f, 0.25f), MainMenuScenePath);
+            var backButtonGo = canvasGo.transform.Find("GERIButton");
+            if (backButtonGo != null)
+            {
+                var backRect = (RectTransform)backButtonGo;
+                backRect.sizeDelta = new Vector2(220f, 110f);
+            }
+
+            var coinsText = CreateUiText(canvasGo.transform, "CoinsText", new Vector2(1f, 1f), new Vector2(-160f, -60f), 36, TextAnchor.UpperRight);
+            var coinsDisplayGo = new GameObject("CoinsDisplay");
+            coinsDisplayGo.transform.SetParent(canvasGo.transform, false);
+            var coinsDisplay = coinsDisplayGo.AddComponent<CoinsDisplay>();
+            var coinsSo = new SerializedObject(coinsDisplay);
+            coinsSo.FindProperty("coinsText").objectReferenceValue = coinsText;
+            coinsSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var statsText = CreateUiText(canvasGo.transform, "StatsText", new Vector2(1f, 1f), new Vector2(-40f, -170f), 26, TextAnchor.UpperRight);
+            statsText.GetComponent<RectTransform>().sizeDelta = new Vector2(540f, 520f);
+            statsText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            statsText.alignment = TextAnchor.UpperRight;
+
+            // Alt panel (sekmeler + kaydirmali item listesi); ustteki bosluk kamera 3D onizlemesinin
+            // gorunmesini sagliyor (bkz. PROMPT S5 "3D onizleme: donen karakter").
+            var panelGo = new GameObject("BottomPanel");
+            panelGo.transform.SetParent(canvasGo.transform, false);
+            var panelRect = panelGo.AddComponent<RectTransform>();
+            panelRect.anchorMin = new Vector2(0f, 0f);
+            panelRect.anchorMax = new Vector2(1f, 0.6f);
+            panelRect.offsetMin = Vector2.zero;
+            panelRect.offsetMax = Vector2.zero;
+            panelGo.AddComponent<Image>().color = new Color(0.07f, 0.08f, 0.12f, 0.92f);
+
+            var tabsGo = new GameObject("TabsContainer");
+            tabsGo.transform.SetParent(panelGo.transform, false);
+            var tabsRect = tabsGo.AddComponent<RectTransform>();
+            tabsRect.anchorMin = new Vector2(0f, 1f);
+            tabsRect.anchorMax = new Vector2(1f, 1f);
+            tabsRect.pivot = new Vector2(0.5f, 1f);
+            tabsRect.sizeDelta = new Vector2(0f, 100f);
+            var tabsLayout = tabsGo.AddComponent<HorizontalLayoutGroup>();
+            tabsLayout.childAlignment = TextAnchor.MiddleCenter;
+            tabsLayout.spacing = 6f;
+            tabsLayout.padding = new RectOffset(10, 10, 6, 6);
+
+            var slotTitleText = CreateUiText(panelGo.transform, "SlotTitleText", new Vector2(0.5f, 1f), new Vector2(0f, -110f), 36, TextAnchor.MiddleCenter);
+
+            var scrollViewGo = new GameObject("ScrollView");
+            scrollViewGo.transform.SetParent(panelGo.transform, false);
+            var scrollRect = scrollViewGo.AddComponent<RectTransform>();
+            scrollRect.anchorMin = new Vector2(0f, 0f);
+            scrollRect.anchorMax = new Vector2(1f, 1f);
+            scrollRect.offsetMin = new Vector2(20f, 20f);
+            scrollRect.offsetMax = new Vector2(-20f, -170f);
+            var scroll = scrollViewGo.AddComponent<ScrollRect>();
+            scroll.horizontal = false;
+
+            var viewportGo = new GameObject("Viewport");
+            viewportGo.transform.SetParent(scrollViewGo.transform, false);
+            var viewportRect = viewportGo.AddComponent<RectTransform>();
+            viewportRect.anchorMin = Vector2.zero;
+            viewportRect.anchorMax = Vector2.one;
+            viewportRect.offsetMin = Vector2.zero;
+            viewportRect.offsetMax = Vector2.zero;
+            viewportGo.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.01f);
+            viewportGo.AddComponent<Mask>().showMaskGraphic = false;
+
+            var contentGo = new GameObject("Content");
+            contentGo.transform.SetParent(viewportGo.transform, false);
+            var contentRect = contentGo.AddComponent<RectTransform>();
+            contentRect.anchorMin = new Vector2(0f, 1f);
+            contentRect.anchorMax = new Vector2(1f, 1f);
+            contentRect.pivot = new Vector2(0.5f, 1f);
+            var contentLayout = contentGo.AddComponent<VerticalLayoutGroup>();
+            contentLayout.spacing = 12f;
+            contentLayout.childControlHeight = false;
+            contentLayout.childControlWidth = true;
+            contentLayout.childForceExpandHeight = false;
+            contentLayout.childForceExpandWidth = true;
+            var contentFitter = contentGo.AddComponent<ContentSizeFitter>();
+            contentFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            scroll.viewport = viewportRect;
+            scroll.content = contentRect;
+
+            var controller = canvasGo.AddComponent<CharacterScreenController>();
+            var controllerSo = new SerializedObject(controller);
+            controllerSo.FindProperty("tabsContainer").objectReferenceValue = tabsRect;
+            controllerSo.FindProperty("listContent").objectReferenceValue = contentRect;
+            controllerSo.FindProperty("slotTitleText").objectReferenceValue = slotTitleText;
+            controllerSo.FindProperty("statsText").objectReferenceValue = statsText;
+            controllerSo.FindProperty("previewAnchor").objectReferenceValue = previewAnchor;
+            controllerSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var eventSystemGo = new GameObject("EventSystem");
+            eventSystemGo.AddComponent<EventSystem>();
+            eventSystemGo.AddComponent<StandaloneInputModule>();
+
+            EditorSceneManager.SaveScene(scene, CharacterScenePath);
+        }
+
         private static void CreateWall(string name, Vector3 position, PhysicsMaterial material)
         {
             var wallGo = new GameObject(name) { transform = { position = position } };
@@ -516,6 +705,8 @@ namespace BallBallSlice.Editor.Builders
 
             panelGo.SetActive(false);
 
+            BuildUltiButton(canvasGo.transform);
+
             levelEndPanel = canvasGo.AddComponent<LevelEndPanel>();
             var lepSo = new SerializedObject(levelEndPanel);
             lepSo.FindProperty("root").objectReferenceValue = panelGo;
@@ -526,6 +717,36 @@ namespace BallBallSlice.Editor.Builders
             lepSo.ApplyModifiedPropertiesWithoutUndo();
 
             return canvasGo;
+        }
+
+        private static void BuildUltiButton(Transform canvasTransform)
+        {
+            var buttonGo = new GameObject("UltiButton");
+            buttonGo.transform.SetParent(canvasTransform, false);
+            var rect = buttonGo.AddComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 0f);
+            rect.anchorMax = new Vector2(0.5f, 0f);
+            rect.anchoredPosition = new Vector2(0f, 160f);
+            rect.sizeDelta = new Vector2(190f, 190f);
+
+            var image = buttonGo.AddComponent<Image>();
+            image.color = new Color(0.35f, 0.35f, 0.4f);
+            var button = buttonGo.AddComponent<Button>();
+
+            var text = CreateUiText(buttonGo.transform, "Text", Vector2.zero, Vector2.zero, 34, TextAnchor.MiddleCenter);
+            var textRect = text.GetComponent<RectTransform>();
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = Vector2.zero;
+            textRect.offsetMax = Vector2.zero;
+            text.text = "0%";
+
+            var controller = buttonGo.AddComponent<UltiButtonController>();
+            var so = new SerializedObject(controller);
+            so.FindProperty("button").objectReferenceValue = button;
+            so.FindProperty("fillText").objectReferenceValue = text;
+            so.FindProperty("fillImage").objectReferenceValue = image;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static Text CreateUiText(Transform parent, string name, Vector2 anchor, Vector2 anchoredPosition, int fontSize, TextAnchor alignment)

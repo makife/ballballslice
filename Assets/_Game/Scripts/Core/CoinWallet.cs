@@ -1,4 +1,5 @@
 using System;
+using BallBallSlice.Equipment;
 using UnityEngine;
 
 namespace BallBallSlice.Core
@@ -36,9 +37,26 @@ namespace BallBallSlice.Core
                 return;
             }
 
+            var bonus = PlayerStats.CoinBonusMultiplier;
+            amount = Mathf.RoundToInt(amount * bonus);
+
             _coins += amount;
             PlayerPrefs.SetInt(PrefKey, _coins);
             CoinsChanged?.Invoke(_coins);
+        }
+
+        // Kuşanma ekranı ve item yükseltmeleri coin harcıyor (bkz. PROMPT S5).
+        public bool TrySpend(int amount)
+        {
+            if (amount <= 0 || _coins < amount)
+            {
+                return false;
+            }
+
+            _coins -= amount;
+            PlayerPrefs.SetInt(PrefKey, _coins);
+            CoinsChanged?.Invoke(_coins);
+            return true;
         }
     }
 }
